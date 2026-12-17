@@ -4,6 +4,12 @@ A menu bar app for Mac that captures anything on screen straight into your Are.n
 
 **Site preview:** https://camlcorp.github.io/mac.are.na/site/
 
+## Download
+
+[Apple Silicon](https://github.com/CamlCorp/mac.are.na/releases/latest/download/mac.are.na-arm64.zip) · [Intel](https://github.com/CamlCorp/mac.are.na/releases/latest/download/mac.are.na-x64.zip) · [all releases](https://github.com/CamlCorp/mac.are.na/releases)
+
+Unzip and drag mac.are.na into Applications. It isn't notarized yet, so the first time, right-click it and choose Open.
+
 ## Shortcuts
 
 Hold ⇧⌘ and press a letter: A captures a region, R records the screen as a GIF, E captures a window.
