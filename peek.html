@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: file:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<style>
+  /* Corner preview after ⌘⇧A, in the spirit of CleanShot's Quick Access Overlay: the shot slides in
+     at the bottom right; hover it to Copy / Save / drag it out, or connect it straight to a channel
+     with a pocket-sized version of the Connect panel. Swipe it away, or let it time out. */
+  :root {
+    color-scheme: dark;
+    --bg: #000; --fg: #fff; --text: #e6e6e6; --meta: #a6a6a6; --placeholder: #8c8c8c;
+    --border: #4d4d4d; --control: #222; --control-hover: #2c2c2c;
+    --row: #1c1c1c; --row-hover: #262626; --closed-text: #e6e6e6;
+    --private-row: #1b0707; --private-row-hover: #260b0a; --private-text: #e0645d;
+    --public-row: #07180a;  --public-row-hover: #0b230f; --public-text: #4fc148;
+    --cta: #fff; --cta-hover: #e6e6e6; --cta-text: #000; --cta-off: #1b1e50; --cta-off-text: #6b6b6b;
+    --edge: rgba(255,255,255,.14);
+    --stage: #0b0b0b;   /* behind a shot that doesn't fill its box, so you can see it's shown at scale */
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      color-scheme: light;
+      --bg: #fff; --fg: #000; --text: #222; --meta: #6b6b6b; --placeholder: #9a9a9a;
+      --border: #d6d6d6; --control: #efefef; --control-hover: #e6e6e6;
+      --row: #f2f2f2; --row-hover: #e9e9e9; --closed-text: #222;
+      --private-row: #fcebea; --private-row-hover: #f8dedc; --private-text: #b60202;
+      --public-row: #e9f6e8;  --public-row-hover: #dcf0da; --public-text: #128a0c;
+      --cta: #000; --cta-hover: #262626; --cta-text: #fff; --cta-off: #dfe1f6; --cta-off-text: #9a9a9a;
+      --edge: rgba(0,0,0,.12);
+      --stage: #f8f8f8;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  html, body { background: transparent; overflow: hidden; }
+  body {
+    padding: 14px;   /* room for the shadow; must match PEEK.pad in main.js */
+    font: 13px/1.25 Arial, sans-serif; color: var(--text);
+    -webkit-font-smoothing: antialiased; user-select: none; cursor: default;
+  }
+  kbd, code, pre, select, option { font-family: inherit; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: default; }
+  button:not(:disabled), .row { cursor: pointer; }
+  input { font: inherit; color: var(--fg); background: transparent; border: 0; outline: 0; width: 100%; user-select: text; }
+  ::placeholder { color: var(--placeholder); }
+  svg { display: block; }
+  .icon { stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+  .card {
+    position: relative; width: 296px; background: var(--bg); border-radius: 10px; overflow: hidden;
+    box-shadow: 0 0 0 .5px var(--edge), 0 8px 24px rgba(0,0,0,.35), 0 1px 3px rgba(0,0,0,.3);
+    transform: translateX(calc(100% + 24px)); opacity: 0;
+  }
+  .card.in { transform: none; opacity: 1; transition: transform .42s cubic-bezier(.2,1.1,.3,1), opacity .2s; }
+  .card.swiping { transition: none; }
+  .card.out { transform: translateX(calc(100% + 24px)) !important; opacity: 0; transition: transform .26s cubic-bezier(.5,0,.7,.4), opacity .26s; }
+
+  /* ---------- the shot ---------- */
+  .shot {
+    position: relative; margin: 6px 6px 0; height: var(--th, 160px); border-radius: 6px; overflow: hidden;
+    background: var(--stage); display: grid; place-items: center;
+  }
+  .shot img { max-width: 100%; max-height: 100%; display: block; -webkit-user-drag: element; }
+  .scrim {
+    position: absolute; inset: 0; background: rgba(0,0,0,.5); opacity: 0; transition: opacity .14s;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #fff;
+  }
+  .shot:hover .scrim, .scrim.flash { opacity: 1; }
+  .pillbtn {
+    min-width: 92px; height: 28px; padding: 0 14px; border-radius: 99px; font-weight: bold;
+    background: rgba(255,255,255,.94); color: #000;
+  }
+  .pillbtn:hover { background: #fff; }
+  .pillbtn:active { filter: brightness(.9); }
+  .corner {
+    position: absolute; top: 6px; width: 24px; height: 24px; border-radius: 50%;
+    display: grid; place-items: center; background: rgba(30,30,30,.75); color: #fff;
+  }
+  .corner:hover { background: rgba(60,60,60,.9); }
+  .corner svg { width: 12px; height: 12px; }
+  .corner.x { left: 6px; }
+  /* same tag as the panel's media tiles */
+  .badge { position: absolute; left: 6px; bottom: 6px; font-size: 9px; font-weight: bold; letter-spacing: .04em;
+           background: rgba(0,0,0,.72); color: #fff; padding: 2px 4px; border-radius: 2px; pointer-events: none; }
+  .badge[hidden] { display: none; }
+  .corner.big { right: 6px; }
+  .toast {
+    position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); white-space: nowrap;
+    background: rgba(30,30,30,.85); color: #fff; padding: 4px 10px; border-radius: 99px;
+  }
+
+  /* ---------- pocket Connect ---------- */
+  .connect { padding: 8px 6px 8px; display: flex; flex-direction: column; gap: 6px; }
+  .search {
+    border: 1px solid var(--border); border-radius: 4px; height: 30px; padding: 0 9px;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .search:focus-within { border-color: var(--meta); }
+  .search svg { width: 15px; height: 15px; color: var(--meta); flex: none; }
+  /* always room for exactly ROWS rows, so typing never changes the card's height */
+  .list { display: flex; flex-direction: column; gap: 5px; height: calc(30px * 3 + 5px * 2); overflow: hidden; flex: none; }
+  .list .row { flex: none; }
+  .row {
+    height: 30px; border-radius: 3px; padding: 0 9px; display: flex; align-items: center; gap: 8px;
+    background: var(--row); color: var(--closed-text); outline: 1px solid transparent; outline-offset: -1px;
+  }
+  .row.hl { background: var(--row-hover); }
+  .row.private { background: var(--private-row); color: var(--private-text); }
+  .row.private.hl { background: var(--private-row-hover); }
+  .row.public { background: var(--public-row); color: var(--public-text); }
+  .row.public.hl { background: var(--public-row-hover); }
+  .row.sel, .row.hl { outline-color: currentColor; }
+  /* same layout as the panel: name, block count right after it, owner on the right */
+  .row .name { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .row .n { flex: none; margin-left: 2px; }
+  .row .gap { flex: 1 1 0; min-width: 10px; }
+  .row .owner { flex: 0 1 auto; min-width: 0; max-width: 44%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .row .check { flex: none; width: 14px; display: none; }
+  .row.new .name { flex: 1; }
+  .row.sel .check { display: block; }
+  .row.new { background: var(--row); color: var(--fg); font-weight: bold; gap: 9px; }
+  .row.new.hl { background: var(--row-hover); outline-color: var(--border); }   /* grey 1px outline on hover */
+  .row.new .plus { flex: none; width: 13px; height: 13px; }
+  .none { color: var(--placeholder); text-align: center; padding: 7px 0; }
+  /* ghost rows while channels load: placeholder bars in the row's shape, a soft sheen sweeping across */
+  .row.ghost { position: relative; overflow: hidden; pointer-events: none; outline: 0; }
+  .ghost i { display: block; flex: none; height: 9px; border-radius: 2px; background: color-mix(in srgb, var(--fg) 11%, transparent); }
+  .ghost .g-name { width: var(--w); }
+  .ghost .g-n { width: 16px; margin-left: 10px; }
+  .ghost .g-owner { width: 62px; margin-left: auto; }
+  .row.ghost::after {
+    content: ''; position: absolute; inset: 0; transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--fg) 7%, transparent), transparent);
+    animation: sheen 1.4s ease-in-out infinite; animation-delay: var(--d, 0s);
+  }
+  @keyframes sheen { to { transform: translateX(100%); } }
+  .cta {
+    position: relative; width: 100%; height: 30px; border-radius: 3px; font-weight: bold;
+    background: var(--cta); color: var(--cta-text);
+    /* one line, cut short before the ⌘⇧↵ hint (kept centred, so the padding is even) */
+    padding: 0 54px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .cta:hover:not(:disabled) { background: var(--cta-hover); }
+  .cta:disabled { background: var(--cta-off); color: var(--cta-off-text); }
+  #cta:not(:disabled)::after {
+    content: '⌘⇧↵'; position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    font-weight: normal; letter-spacing: 1px; opacity: .7;
+  }
+  .more { color: var(--meta); text-align: center; padding: 1px 0 0; }
+  .more:hover { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
+
+  /* ---------- connected ---------- */
+  .done { padding: 9px 8px 10px 10px; display: flex; align-items: center; gap: 8px; }
+  .done .text { flex: 1; min-width: 0; }
+  .done b, .done span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .done b { color: var(--fg); }
+  .done span { color: var(--meta); margin-top: 2px; }
+  .done button { flex: none; background: var(--control); color: var(--fg); font-weight: bold; padding: 5px 12px; border-radius: 99px; }
+  .done button:hover { background: var(--control-hover); }
+  .err { color: var(--private-text); text-align: center; }
+
+  /* auto-close countdown along the bottom edge; pauses while hovered, stops once you use the card */
+  @property --p { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+  @keyframes count { to { --p: 100%; } }
+  .bar {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+    background: linear-gradient(to right, var(--meta) var(--p), transparent var(--p)); opacity: .7;
+  }
+  .bar.run { animation: count var(--t, 12s) linear forwards; }
+  .card:hover .bar.run { animation-play-state: paused; }
+</style>
+</head>
+<body>
+  <div class="card" id="card">
+    <div class="shot" id="shot">
+      <img id="img" alt="">
+      <span class="badge" id="badge" hidden>GIF</span>
+      <div class="scrim" id="scrim">
+        <button class="pillbtn" id="copy">Copy</button>
+        <button class="pillbtn" id="save">Save</button>
+        <button class="corner x" id="x" title="Close (Esc)"><svg class="icon" viewBox="0 0 14 14"><path d="M3 3l8 8M11 3 3 11"/></svg></button>
+        <button class="corner big" id="big" title="Open in panel (⌘⇧O)"><svg class="icon" viewBox="0 0 14 14"><path d="M8.5 2.5h3v3M11.5 2.5 7.5 6.5M5.5 11.5h-3v-3M2.5 11.5l4-4"/></svg></button>
+      </div>
+      <div class="toast" id="toast" hidden></div>
+    </div>
+
+    <div class="connect" id="connect">
+      <label class="search">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg>
+        <input id="q" placeholder="Connect to…" spellcheck="false" autocomplete="off">
+      </label>
+      <div class="list" id="list"></div>
+      <button class="cta" id="cta" disabled>Connect</button>
+      <button class="more" id="more">More options in panel</button>
+    </div>
+
+    <div class="connect" id="signin" hidden>
+      <button class="cta" id="signinbtn">Sign in to connect</button>
+    </div>
+
+    <div class="done" id="done" hidden>
+      <div class="text"><b id="d1"></b><span id="d2"></span></div>
+      <button id="openblock">Open</button>
+    </div>
+    <div class="bar" id="bar"></div>
+  </div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const CHECK = '<svg class="check icon" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7"/></svg>';
+const IDLE_MS = 12000, DONE_MS = 4000, ROWS = 3;
+
+const state = { shot: null, channels: [], found: {}, selected: new Set(), newStatus: 'private', query: '', hl: -1, busy: false, open: null };
+let engaged = false;   // once you touch the card it stays until you close it
+
+// ---------- size + lifecycle ----------
+
+const card = $('card');
+const report = () => window.peek.size(Math.ceil(card.offsetHeight + 28));
+new ResizeObserver(report).observe(card);
+
+function countdown(ms) {
+  const bar = $('bar');
+  bar.classList.remove('run'); void bar.offsetWidth;
+  if (!ms) return;
+  bar.style.setProperty('--t', `${ms}ms`);
+  bar.classList.add('run');
+}
+$('bar').addEventListener('animationend', () => dismiss());
+function engage() {
+  if (engaged || state.open) return;
+  engaged = true; countdown(0);
+}
+
+let gone = false;
+function dismiss() {
+  if (gone) return;
+  gone = true;
+  card.classList.remove('swiping'); card.style.transform = '';
+  card.classList.add('out');
+  setTimeout(() => window.peek.closed(), 260);
+}
+window.peek.onDismiss(dismiss);
+
+window.peek.onInit(async (p) => {
+  state.shot = p;
+  // the shot keeps its shape: as wide as the card, between 90 and 180pt tall
+  const th = Math.round(Math.max(90, Math.min(180, 284 * (p.h / p.w || 0.6))));
+  card.style.setProperty('--th', `${th}px`);
+  $('img').src = p.dataURL;
+  $('badge').hidden = !/\.gif$/i.test(p.name || '');
+  const auth = await window.peek.authStatus().catch(() => ({}));
+  const can = auth.signedIn;
+  $('connect').hidden = !can;
+  $('signin').hidden = can;
+  if (can) loadChannels();
+  requestAnimationFrame(() => requestAnimationFrame(() => card.classList.add('in')));
+  countdown(IDLE_MS);
+});
+
+// ---------- the shot: copy / save / drag out / open in panel ----------
+
+let toastTimer;
+function toast(text) {
+  $('toast').textContent = text; $('toast').hidden = false;
+  $('scrim').classList.add('flash');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('toast').hidden = true; $('scrim').classList.remove('flash'); }, 1400);
+}
+async function copy() { engage(); await window.peek.copy(); toast('Copied to clipboard'); }
+async function save() {
+  engage();
+  const where = await window.peek.save().catch(() => null);
+  toast(where ? `Saved to ${where}` : 'Couldn’t save');
+}
+const expand = () => { gone = true; window.peek.expand(); };
+$('copy').onclick = copy;
+$('save').onclick = save;
+$('x').onclick = dismiss;
+$('big').onclick = expand;
+$('more').onclick = expand;
+$('signinbtn').onclick = expand;
+$('img').addEventListener('dragstart', (e) => { e.preventDefault(); engage(); window.peek.drag(); });
+
+// clicking the card makes it the key window, so typing goes to the channel search
+document.addEventListener('mousedown', (e) => {
+  engage();
+  if (!e.target.closest('#shot')) window.peek.focus();
+});
+
+// two-finger swipe sideways flicks it off the edge
+let swipe = 0, swipeEnd;
+window.addEventListener('wheel', (e) => {
+  if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || gone) return;
+  e.preventDefault();
+  swipe = Math.max(0, swipe + Math.abs(e.deltaX));
+  card.classList.add('swiping');
+  card.style.transform = `translateX(${swipe}px)`;
+  card.style.opacity = String(Math.max(0.3, 1 - swipe / 260));
+  clearTimeout(swipeEnd);
+  swipeEnd = setTimeout(() => {
+    card.classList.remove('swiping');
+    if (swipe > 70) return dismiss();
+    card.style.transform = ''; card.style.opacity = ''; swipe = 0;
+  }, 120);
+}, { passive: false });
+
+// ---------- pocket Connect ----------
+
+const cleanErr = (e) => String(e?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+
+const GHOST_W = ['46%', '30%', '38%', '52%', '34%', '42%'];
+const ghosts = (n) => Array.from({ length: n }, (_, i) =>
+  `<div class="row ghost" style="--w:${GHOST_W[i % GHOST_W.length]};--d:${(i * 0.12).toFixed(2)}s"><i class="g-name"></i><i class="g-n"></i><i class="g-owner"></i></div>`).join('');
+async function loadChannels() {
+  state.loading = true;
+  render();   // ghost rows until Are.na answers
+  try { state.channels = await window.peek.listChannels(); }
+  catch (e) { state.listError = cleanErr(e); }
+  state.loading = false;
+  render();
+}
+
+// a fresher list arrived from Are.na (the first one may have come from the cache)
+window.peek.onChannels((list) => { state.channels = list; state.loading = false; state.listError = ''; render(); });
+
+function visible() {
+  const q = state.query.trim().toLowerCase();
+  let list = state.channels;
+  if (q) {
+    list = list.filter((c) => c.title.toLowerCase().includes(q));
+    const seen = new Set(list.map((c) => c.slug));
+    list = list.concat((state.found[q] || []).filter((c) => !seen.has(c.slug)));
+    // no exact match: the last row offers to make it (same as the panel)
+    if (list.some((c) => c.title.toLowerCase() === q)) return list.slice(0, ROWS);
+    return [...list.slice(0, ROWS - 1), { new: true }];
+  }
+  // no query: the most recent few, plus anything you've already ticked
+  const top = list.slice(0, ROWS);
+  const extra = list.filter((c) => state.selected.has(c.slug) && !top.includes(c));
+  return [...extra, ...top].slice(0, ROWS);
+}
+
+function render() {
+  const list = visible();
+  $('list').innerHTML = list.length ? list.map((c, i) => c.new ? `
+    <div class="row new ${i === state.hl ? 'hl' : ''}" data-new="1" data-i="${i}">
+      <svg class="plus icon" viewBox="0 0 14 14"><path d="M7 1.5v11M1.5 7h11"/></svg>
+      <span class="name">Create new ${state.newStatus === 'public' ? 'open' : state.newStatus} channel “${esc(state.query.trim())}”</span>
+    </div>` : `
+    <div class="row ${c.status} ${state.selected.has(c.slug) ? 'sel' : ''} ${i === state.hl ? 'hl' : ''}" data-slug="${esc(c.slug)}" data-i="${i}">
+      <span class="name">${esc(c.title)}</span><span class="n">${c.length ?? ''}</span>
+      <span class="gap"></span><span class="owner">${esc(c.owner || '')}</span>${CHECK}
+    </div>`).join('')
+    : state.listError ? `<div class="none">${esc(state.listError)}</div>` : ghosts(ROWS);
+  updateCTA();
+}
+
+const known = () => [...state.channels, ...Object.values(state.found).flat()];
+function updateCTA() {
+  if (state.busy) return;
+  const n = state.selected.size;
+  const one = n === 1 ? known().find((c) => c.slug === [...state.selected][0]) : null;
+  $('cta').textContent = !n ? 'Connect' : one ? `Connect to ${one.title}` : `Connect to ${n} channels`;
+  $('cta').disabled = !n;
+}
+
+function toggle(slug) {
+  state.selected.has(slug) ? state.selected.delete(slug) : state.selected.add(slug);
+  render();
+}
+async function create() {
+  const title = state.query.trim();
+  if (!title || state.creating) return;
+  state.creating = true;
+  try {
+    const ch = await window.peek.createChannel(title, state.newStatus);
+    state.channels.unshift(ch);
+    state.selected.add(ch.slug);
+    state.query = ''; $('q').value = ''; state.hl = -1;
+  } catch (e) {
+    $('cta').textContent = `Couldn’t create channel — ${cleanErr(e)}`;
+    setTimeout(updateCTA, 2600);
+  }
+  state.creating = false;
+  render();
+  $('q').focus();
+}
+$('list').addEventListener('click', (e) => {
+  const row = e.target.closest('.row');
+  if (row) row.dataset.new ? create() : toggle(row.dataset.slug);
+});
+$('list').addEventListener('mousemove', (e) => {
+  const row = e.target.closest('.row');
+  const i = row ? +row.dataset.i : -1;
+  if (i === state.hl) return;
+  state.hl = i;
+  $('list').querySelectorAll('.row').forEach((r) => r.classList.toggle('hl', +r.dataset.i === i));
+});
+$('list').addEventListener('mouseleave', () => { state.hl = -1; render(); });
+
+let searchTimer;
+$('q').addEventListener('input', (e) => {
+  engage();
+  state.query = e.target.value; state.hl = state.query ? 0 : -1; render();
+  clearTimeout(searchTimer);
+  const q = state.query.trim().toLowerCase();
+  if (q.length < 2 || state.found[q]) return;
+  searchTimer = setTimeout(async () => {
+    try { state.found[q] = await window.peek.searchChannels(q); } catch { state.found[q] = []; }
+    if (state.query.trim().toLowerCase() === q) render();
+  }, 300);
+});
+$('q').addEventListener('keydown', (e) => {
+  const n = visible().length;
+  if (e.key === 'ArrowDown') { e.preventDefault(); state.hl = Math.min(n - 1, state.hl + 1); render(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); state.hl = Math.max(0, state.hl - 1); render(); }
+  else if (e.key === 'Enter' && !e.metaKey) {
+    e.preventDefault();
+    const c = visible()[state.hl < 0 ? 0 : state.hl];
+    if (c?.new) create();
+    else if (c) { toggle(c.slug); state.query = ''; $('q').value = ''; state.hl = -1; render(); }
+  }
+});
+
+async function connect() {
+  if ($('cta').disabled || state.busy) return;
+  engage();
+  state.busy = true; $('cta').disabled = true; $('cta').textContent = 'Uploading…';
+  const slugs = [...state.selected];
+  const title = state.shot.name.replace(/\.(png|gif)$/i, '');
+  let res;
+  try { res = (await window.peek.connect([{ kind: 'image', path: state.shot.file, title }], slugs)) || {}; }
+  catch (e) {
+    state.busy = false; $('cta').textContent = `Couldn’t connect — ${cleanErr(e)}`;
+    return setTimeout(updateCTA, 2600);
+  }
+  const names = slugs.map((s) => known().find((c) => c.slug === s)?.title).filter(Boolean);
+  state.open = res.open || null;
+  $('d1').textContent = `Connected to ${names.length === 1 ? names[0] : `${slugs.length} channels`}`;
+  $('d2').textContent = title;
+  $('openblock').hidden = !state.open;
+  $('connect').hidden = true; $('done').hidden = false;
+  countdown(DONE_MS);
+}
+$('cta').onclick = connect;
+$('openblock').onclick = () => { window.peek.open(state.open); dismiss(); };
+
+// ---------- keys (once the card has focus) ----------
+
+window.addEventListener('keydown', (e) => {
+  // every shortcut is ⌘⇧ + key; match the physical key (e.code), since Shift changes e.key
+  const k = e.metaKey && e.shiftKey ? e.code.replace(/^Key/, '').toLowerCase() : '';
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    if (state.query) { state.query = ''; $('q').value = ''; state.hl = -1; render(); } else dismiss();
+  }
+  else if (k === 'enter') { e.preventDefault(); connect(); }
+  else if (k === 'c') { e.preventDefault(); copy(); }
+  else if (k === 's') { e.preventDefault(); save(); }
+  else if (k === 'o') { e.preventDefault(); expand(); }
+  else if (k === 'w') { e.preventDefault(); dismiss(); }
+});
+</script>
+</body>
+</html>

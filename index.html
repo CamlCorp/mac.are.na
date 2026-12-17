@@ -1,0 +1,1487 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https: http:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>Connect</title>
+<style>
+  /* Modeled on the Are.na web clipper's "Connect" panel. Dark is the reference; light mirrors it. */
+  :root {
+    color-scheme: dark;
+    --bg: #000;
+    --fg: #fff;
+    --text: #e6e6e6;
+    --meta: #a6a6a6;
+    --placeholder: #8c8c8c;
+    --border: #4d4d4d;
+    --rule: #6b6b6b;
+    --control: #222;
+    --control-hover: #2c2c2c;
+    --row: #1c1c1c;
+    --row-hover: #262626;
+    --closed-text: #e6e6e6;
+    --private-row: #1b0707; --private-row-hover: #260b0a; --private-text: #e0645d;
+    --public-row: #07180a;  --public-row-hover: #0b230f; --public-text: #4fc148;
+    --private-text-hover: #f0857f; --public-text-hover: #9bd893;
+    --cta: #fff; --cta-hover: #e6e6e6; --cta-text: #000;
+    --cta-off: #1b1e50; --cta-off-text: #6b6b6b;
+    --focus: #6f7bff;
+    --stage: #0b0b0b;   /* behind images shown at scale (same as the corner card) */
+    --notch: #1a1a1a; --notch-on: #333;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      color-scheme: light;
+      --bg: #fff; --fg: #000; --text: #222; --meta: #6b6b6b; --placeholder: #9a9a9a;
+      --border: #d6d6d6; --rule: #c4c4c4; --control: #efefef; --control-hover: #e6e6e6;
+      --row: #f2f2f2; --row-hover: #e9e9e9; --closed-text: #222;
+      --private-row: #fcebea; --private-row-hover: #f8dedc; --private-text: #b60202;
+      --public-row: #e9f6e8;  --public-row-hover: #dcf0da; --public-text: #128a0c;
+      --private-text-hover: #b60202; --public-text-hover: #128a0c;
+      --cta: #000; --cta-hover: #262626; --cta-text: #fff; --cta-off: #dfe1f6; --cta-off-text: #9a9a9a;
+      --focus: #2b37c9;
+      --stage: #f8f8f8;
+      --notch: #efefef; --notch-on: #fff;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    font: 14px/1.25 Arial, sans-serif;
+    color: var(--text); background: var(--bg);
+    -webkit-font-smoothing: antialiased; user-select: none; cursor: default; overflow: hidden;
+    display: flex; flex-direction: column; padding: 0 10px;
+  }
+  kbd, code, pre, select, option { font-family: inherit; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: default; }
+  button:not(:disabled), .row:not(.ghost), .x, #madd, #dropzone { cursor: pointer; }
+  button:focus-visible, .row:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  input, textarea { font: inherit; color: var(--fg); background: transparent; border: 0; outline: 0; width: 100%; user-select: text; }
+  ::placeholder { color: var(--placeholder); }
+  svg { display: block; }
+  .icon { stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ---------- header ---------- */
+  header {
+    -webkit-app-region: drag;
+    position: relative; display: flex; align-items: center; height: 45px; flex-shrink: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .logo { color: var(--fg); margin-left: 0; width: 22px; }
+  /* the grip drags too, by hand in JS (see 'drag'): app-region: drag can't show a grab cursor */
+  .grip { color: var(--meta); margin-left: 6px; padding: 6px 8px; box-sizing: content-box; -webkit-app-region: no-drag; cursor: grab; }
+  html.notch .grip { cursor: default; }
+  .title {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    font-size: 15px; color: var(--meta); pointer-events: none;
+    transition: opacity .22s ease;
+  }
+  body.editing .title { opacity: 0; }
+  .hbtn {
+    -webkit-app-region: no-drag; width: 26px; height: 26px; border-radius: 4px;
+    display: grid; place-items: center; color: var(--text);
+  }
+  .hbtn:hover { background: var(--control); }
+  .hbtn:active { background: var(--control-hover); }
+  .more { margin-left: auto; margin-right: 4px; }
+  .pin { font-size: 11px; color: var(--meta); margin-left: auto; margin-right: 6px; }
+
+  /* ---------- source ---------- */
+  .source {
+    margin-top: 11px; border: 1px solid var(--border); border-radius: 4px;
+    display: flex; align-items: center; gap: 4px; padding: 10px; height: 51px; flex-shrink: 0;
+    transition: border-color .12s;
+  }
+  body.dragging .source { border-color: var(--fg); border-style: dashed; }
+  .mode {
+    width: 30px; height: 30px; display: grid; place-items: center; color: var(--text); flex-shrink: 0;
+    border-radius: 2px;
+  }
+  .mode:hover { background: var(--control-hover); }
+  .mode.on { background: var(--control); }
+  .mode svg { width: 17px; height: 17px; }
+  .label {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; margin-left: 6px;
+    color: var(--meta); font-size: 14px;
+  }
+  .label span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .label.empty span { color: var(--placeholder); }
+  .thumbs { display: flex; flex-shrink: 0; }
+  .thumbs img, .thumbs i {
+    width: 24px; height: 24px; object-fit: cover; border-radius: 2px; border: 1px solid var(--border);
+    background: var(--control); margin-left: -8px; display: block;
+  }
+  .thumbs :first-child { margin-left: 0; }
+  .edit {
+    background: var(--control); color: var(--fg); font-weight: bold; font-size: 14px;
+    height: 24px; padding: 0 11px; border-radius: 3px; flex-shrink: 0;
+  }
+  .edit:hover { background: var(--control-hover); }
+
+  /* edit drawer */
+  .drawer { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+  .tiles { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+  .tile {
+    position: relative; width: 56px; height: 56px; flex-shrink: 0; border: 1px solid var(--border); border-radius: 3px;
+    overflow: hidden; display: grid; place-items: center; background: var(--row); font-size: 10px; color: var(--meta);
+    text-align: center; padding: 3px; word-break: break-word;
+  }
+  .tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .tile .x {
+    position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; border-radius: 50%;
+    background: rgba(0,0,0,.7); color: #fff; display: none; place-items: center; font-size: 11px; line-height: 1;
+  }
+  .tile:hover .x { display: grid; }
+  .field {
+    border: 1px solid var(--border); border-radius: 4px; padding: 9px 11px; font-size: 14px; display: block;
+  }
+  .field:focus { border-color: var(--meta); }
+  textarea.field { resize: none; height: 58px; }
+
+  /* ---------- search ---------- */
+  .search {
+    margin-top: 11px; border: 1px solid var(--border); border-radius: 4px; height: 40px; flex-shrink: 0;
+    display: flex; align-items: center; padding: 0 12px 0 11px; gap: 8px;
+  }
+  .search:focus-within { border-color: var(--meta); }
+  .search input { font-size: 15px; }
+  .search svg { width: 18px; height: 18px; color: var(--meta); flex-shrink: 0; }
+
+  /* ---------- tabs ---------- */
+  .tabs {
+    margin-top: 11px; height: 33px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    border-bottom: 1px solid var(--fg); font-weight: bold; font-size: 14px; color: var(--fg);
+  }
+
+  /* ---------- channels ---------- */
+  .list { flex: 1; overflow-y: auto; padding: 11px 0 10px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .list::-webkit-scrollbar { width: 0; }
+  .row {
+    flex-shrink: 0; height: 39px; border-radius: 3px; padding: 0 11px; display: flex; align-items: center;
+    background: var(--row); color: var(--closed-text); position: relative; outline: 1px solid transparent; outline-offset: -1px;
+  }
+  .row.hl { background: var(--row-hover); }
+  .row.private { background: var(--private-row); color: var(--private-text); }
+  .row.private.hl { background: var(--private-row-hover); color: var(--private-text-hover); }
+  .row.public { background: var(--public-row); color: var(--public-text); }
+  .row.public.hl { background: var(--public-row-hover); color: var(--public-text-hover); }
+  .row.sel, .row.hl { outline-color: currentColor; }   /* hover/selected: 1px border in the channel's colour */
+  .row .name { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 15px; }
+  .row .n { flex: none; margin-left: 13px; font-size: 13px; }
+  .row .gap { flex: 1 1 0; min-width: 14px; }
+  .row .owner { flex: 0 1 auto; min-width: 0; max-width: 44%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 15px; }
+  .row .check { flex: none; width: 15px; margin-left: 8px; display: none; }
+  .row.sel .check { display: block; }
+  /* + Create new private channel “…”: a solid row in bold, grey 1px outline on hover */
+  .row.new { background: var(--row); color: var(--fg); font-weight: bold; gap: 10px; }
+  .row.new.hl { background: var(--row-hover); outline-color: var(--border); }
+  .row.new .plus { flex: none; width: 13px; height: 13px; }
+  .none { color: var(--placeholder); text-align: center; padding: 18px 0; font-size: 14px; }
+  /* ghost rows while channels load: placeholder bars in the row's shape, a soft sheen sweeping across */
+  .row.ghost { position: relative; overflow: hidden; pointer-events: none; outline: 0; }
+  .ghost i { display: block; flex: none; height: 9px; border-radius: 2px; background: color-mix(in srgb, var(--fg) 11%, transparent); }
+  .ghost .g-name { width: var(--w); }
+  .ghost .g-n { width: 16px; margin-left: 10px; }
+  .ghost .g-owner { width: 62px; margin-left: auto; }
+  .row.ghost::after {
+    content: ''; position: absolute; inset: 0; transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--fg) 7%, transparent), transparent);
+    animation: sheen 1.4s ease-in-out infinite; animation-delay: var(--d, 0s);
+  }
+  @keyframes sheen { to { transform: translateX(100%); } }
+
+  /* ---------- footer ---------- */
+  footer { flex-shrink: 0; padding: 0 0 21px; }
+  .cta {
+    width: 100%; height: 34px; border-radius: 3px; font-weight: bold; font-size: 15px;
+    background: var(--cta); color: var(--cta-text); transition: background .12s;
+  }
+  /* Connect: centred label, ⌘⇧↵ hint at the right edge */
+  #cta { position: relative; padding: 0 56px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* one line, clear of the hint */
+  #cta::after {
+    content: '⌘⇧↵'; position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+    font-size: 12px; font-weight: normal; letter-spacing: 1px; opacity: .75;
+  }
+  #cta:disabled::after { content: none; }   /* hint only when you can actually connect */
+  .cta:hover:not(:disabled) { background: var(--cta-hover); }
+  .cta:active:not(:disabled) { filter: brightness(.92); }
+  .cta:disabled { background: var(--cta-off); color: var(--cta-off-text); }
+  .resize { position: fixed; right: 5px; bottom: 5px; color: var(--meta); pointer-events: none; }
+
+  /* ---------- done ---------- */
+  .view.done { flex: none; padding: 11px 0 21px; gap: 10px; }
+  .done .cta { position: relative; height: 40px; font-size: 16px; overflow: hidden; }
+  .done kbd {
+    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    font: inherit; font-size: 13px; font-weight: normal; letter-spacing: .5px; color: var(--meta);
+    background: var(--control-hover); border-radius: 3px; padding: 2px 6px;
+  }
+  /* auto-close countdown along the top edge of Close */
+  @property --p { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+  #doneclose::before {
+    content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px;
+    background: linear-gradient(to right, var(--meta) var(--p), color-mix(in srgb, var(--fg) 14%, transparent) var(--p));
+  }
+  #doneclose.run::before { --p: 100%; transition: --p var(--t, 4s) linear; }
+
+  /* ---------- views ---------- */
+  .view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  /* ---------- sign in ---------- */
+  .signin { padding: 20px 0 10px; }
+  .step { display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .hero { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; padding: 0 14px 8px; }
+  .hero svg { color: var(--fg); }
+  .hero h1 { font-size: 18px; color: var(--fg); font-weight: bold; }
+  .hero p { color: var(--meta); font-size: 14px; line-height: 1.4; white-space: nowrap; }   /* two lines, split by hand */
+  .cta.big { height: 42px; font-size: 14px; border-radius: 3px; flex-shrink: 0; }
+  /* hover states reversed: rest on the hover colour, hover on the rest colour */
+  .signin .cta { background: var(--cta-hover); }
+  .signin .cta:hover:not(:disabled) { background: var(--cta); }
+  .signin .cta.secondary, html.glass .signin .cta.secondary { background: var(--control-hover); }
+  .signin .cta.secondary:hover:not(:disabled), html.glass .signin .cta.secondary:hover:not(:disabled) { background: var(--control); }
+  .signin .or { font-size: 14px; margin: 2px 0; }
+  .sep { border: 0; border-top: 1px solid var(--row-hover); margin: 10px 0 6px; }
+  .signin .err:empty { display: none; }
+  .stack { display: flex; flex-direction: column; gap: 10px; }
+  .or { text-align: center; color: var(--meta); font-size: 13px; margin: 4px 0; }
+  .linkbtn { color: var(--meta); text-decoration: underline; text-underline-offset: 2px; font-size: 13px; }
+  .linkbtn:hover { color: var(--fg); }
+  .err { color: var(--private-text); font-size: 13px; text-align: center; min-height: 16px; }
+  .between { display: flex; justify-content: space-between; align-items: center; }
+  .cta.secondary { background: var(--control); color: var(--fg); }
+  .cta.secondary:hover:not(:disabled) { background: var(--control-hover); }
+  .cta.secondary:disabled { background: var(--control); color: var(--placeholder); }
+  .who { display: flex; align-items: center; gap: 6px; margin-left: 10px; color: var(--meta); font-size: 12px; -webkit-app-region: no-drag; }
+
+
+  /* ---------- images view ---------- */
+  .media { display: flex; flex-direction: column; flex-shrink: 0; margin-top: 11px; gap: 8px; container-type: inline-size; }
+  .dropzone { position: relative;
+    aspect-ratio: 1; border: 1px dashed var(--border); border-radius: 4px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    color: var(--meta); text-align: center; transition: border-color .12s, background .12s;
+  }
+  .dropzone { gap: 14px !important; }
+  .dz-actions { display: flex; gap: 10px; position: relative; }
+  /* hover explanations live in a fixed spot above the buttons (no floating tooltip here) */
+  .dz-label {
+    position: absolute; inset: 0; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;
+    opacity: 0; transition: opacity .38s cubic-bezier(.45,0,.25,1);
+  }
+  .dz-label.show { opacity: 1; }
+  /* name: halfway between top and icons · explanation: halfway between icons and bottom */
+  .dz-label b, .dz-label span { position: absolute; left: 16px; right: 16px; transform: translateY(-50%); text-align: center; }
+  .dz-label b { top: 25%; font-size: 18px; font-weight: normal; color: var(--meta); }
+  .dz-label span { top: 75%; font-size: 12px; color: var(--meta); }
+  .composer {
+    display: flex; align-items: flex-start; width: 252px; border: 1px solid var(--border); border-radius: 4px;
+    background: var(--bg); transition: border-color .12s; cursor: text;
+  }
+  .composer:focus-within { border-color: var(--meta); }
+  .tcomp {
+    flex: 1; resize: none; height: 30px; padding: 6px 2px 6px 10px; font-size: 13px; line-height: 18px;
+    overflow: hidden; white-space: nowrap;
+  }
+  .tcomp::-webkit-scrollbar { width: 0; }
+  .tpaste { width: 30px; height: 30px; flex-shrink: 0; display: grid; place-items: center; color: var(--meta); border-radius: 3px; }
+  .tpaste:hover { color: var(--fg); }
+  .tpaste svg { width: 15px; height: 15px; }
+  /* text blocks + the type-or-paste tile inside the grid */
+  .m .tx {
+    margin: 0; padding: 7px 8px; font-size: 11px; line-height: 14px; color: var(--text);
+    white-space: pre-wrap; word-break: break-word; height: calc(100% - 24px); overflow: clip;
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+  }
+  .m.compose { border-style: dashed; background: transparent; display: flex; }
+  .m.compose:focus-within { border-style: solid; border-color: var(--meta); }
+  .m.compose .tcomp { height: 100%; max-height: none; padding: 7px 8px; font-size: 11px; line-height: 14px; white-space: normal; }
+  .m.compose .tpaste { position: absolute; right: 2px; bottom: 2px; width: 24px; height: 24px; }
+  .dz {
+    width: 44px; height: 44px; border-radius: 4px; display: grid; place-items: center; color: var(--text);
+    transition: background .12s, color .12s;
+  }
+  .dz svg { width: 22px; height: 22px; }
+  .dz:hover { background: var(--control-hover); color: var(--fg); }
+  .dz:active { background: var(--control); }
+  body.dragging .dropzone { border-color: var(--fg); background: var(--row); }
+  body.dragging .dz-actions { opacity: .35; }
+  /* collage: the same square as the drop area; items split it 1 → full, 2 → halves,
+     3 → two on top + one wide, 4 → 2×2, 5–6 → 3+2/3+3, 7–9 → 3×3, … */
+  .grid {
+    aspect-ratio: 1; display: flex; flex-direction: column; gap: 4px;
+    border-radius: 4px; overflow: clip; outline: 1px dashed transparent; outline-offset: 2px; transition: outline-color .12s;
+  }
+  .crow { flex: 1 1 0; min-height: 0; display: flex; gap: 4px; }
+  .grid .m { flex: 1 1 0; min-width: 0; height: 100%; }
+  body.dragging .grid { outline-color: var(--fg); }
+  .m {
+    position: relative; margin: 0; border-radius: 3px; overflow: clip;
+    background: var(--row); border: 1px solid var(--border);
+  }
+  .m img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  /* image cells: no tile, the picture at its own aspect ratio (never upscaled), centred */
+  .m.pic { background: var(--stage); border: 0; border-radius: 6px; display: grid; place-items: center; container-type: size; overflow: clip; }
+  .m.pic .fit {
+    --ar: 1; --nat: 100cqw;
+    position: relative; display: block; border-radius: 3px; overflow: clip;
+    width: min(100cqw, 100cqh * var(--ar), var(--nat));
+    height: calc(min(100cqw, 100cqh * var(--ar), var(--nat)) / var(--ar));
+  }
+  .m.pic .fit img { object-fit: contain; }
+  .m.saving .ph { animation: pulse 1.2s ease-in-out infinite alternate; }
+  @keyframes pulse { from { opacity: .45; } to { opacity: 1; } }
+  .m.pic:hover .x { display: grid; }
+  .m .ph { height: 100%; display: grid; place-items: center; font-size: 11px; color: var(--meta); padding: 6px; text-align: center; word-break: break-word; }
+  .m .badge {
+    position: absolute; left: 4px; bottom: 4px; font-size: 9px; font-weight: bold; letter-spacing: .04em;
+    background: rgba(0,0,0,.72); color: #fff; padding: 2px 4px; border-radius: 2px;
+  }
+  .m .x {
+    /* same as the corner card's close button (peek.html .corner) */
+    position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%;
+    background: rgba(30,30,30,.75); color: #fff; display: none; place-items: center;
+  }
+  .m:hover .x { display: grid; }
+  .m .x:hover { background: rgba(60,60,60,.9); }
+  .m .x svg, .tile .x svg { width: 12px; height: 12px; }
+  .tile .x svg { width: 9px; height: 9px; }
+  .m.add { display: grid; place-items: center; border-style: dashed; background: transparent; color: var(--meta); font-size: 20px; }
+  .m.add:hover { color: var(--fg); border-color: var(--meta); }
+  .mediabar { display: flex; align-items: center; gap: 4px; }
+  .mediabar .mode { width: 28px; height: 28px; }
+  .mediabar .mode svg { width: 16px; height: 16px; }
+  .mediabar .count { display: none; }
+  /* Paste text fields stay tucked away until the paste button opens them */
+  .composer.reveal {
+    max-height: 0; opacity: 0; margin-top: -14px; transform: translateY(-6px) scale(.97);
+    border-color: transparent; pointer-events: none; overflow: hidden;
+    transition: max-height .26s cubic-bezier(.2,.8,.2,1), opacity .18s ease, margin-top .26s cubic-bezier(.2,.8,.2,1),
+                transform .26s cubic-bezier(.2,.8,.2,1), border-color .18s;
+  }
+  .composer.reveal.open { max-height: 34px; opacity: 1; margin-top: 0; transform: none; border-color: var(--border); pointer-events: auto; }
+  .composer.reveal.open:focus-within { border-color: var(--meta); }
+  .composer.bar {
+    flex: 1 1 0; width: auto; min-width: 0; max-width: 0; margin-left: 0; opacity: 0;
+    border-color: transparent; pointer-events: none; overflow: hidden;
+    transition: max-width .28s cubic-bezier(.2,.8,.2,1), margin-left .28s cubic-bezier(.2,.8,.2,1), opacity .18s ease, border-color .18s;
+  }
+  .composer.bar.open { max-width: 400px; margin-left: 6px; opacity: 1; border-color: var(--border); pointer-events: auto; }
+  .composer.bar.open:focus-within { border-color: var(--meta); }
+  .tcomp { padding-right: 4px !important; }
+  /* → adds what's typed (same as Return) */
+  .tsend { flex: 0 0 30px; height: 30px; align-self: center; padding: 0; display: flex; align-items: center; justify-content: center; color: var(--meta); transition: color .15s, opacity .15s; }
+  .tsend svg { width: 16px; height: 16px; display: block; }
+  .tsend:hover { color: var(--fg); }
+  .composer:has(.tcomp:placeholder-shown) .tsend { opacity: .45; }
+  .mode.on, .dz.on { background: var(--control); color: var(--fg); }
+  #medit { margin-left: auto; height: 32px; }
+  .composer.bar.open + #medit { margin-left: 8px; }
+  #mdrawer { margin-top: 0; }
+
+  /* ---------- edit page (pushed, with a back nav in the header) ---------- */
+  .navback {
+    -webkit-app-region: no-drag; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    display: flex; align-items: center; gap: 12px; height: 30px; padding: 0 10px; border-radius: 4px;
+    font-size: 15px; color: var(--meta);
+    opacity: 0; pointer-events: none; transition: opacity .22s ease;
+  }
+  .navback svg { width: 18px; height: 18px; }
+  .navback:hover { color: var(--fg); }
+  body.editing .navback { opacity: 1; pointer-events: auto; }
+  body.editing #linkpane, body.editing #mediapane { display: none !important; }
+  .editpage { flex: none; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+  .editpage .drawer { margin-top: 0; flex: 1; min-height: 0; }
+  .editpage textarea.field { flex: 1; height: auto; min-height: 120px; }   /* description fills the page */
+  body.editing .editpage { animation: pagein .22s ease; }
+  @keyframes pagein { from { opacity: 0; } to { opacity: 1; } }
+  .epreview { display: flex; align-items: center; gap: 10px; min-height: 48px; color: var(--meta); font-size: 14px; }
+  .epreview .thumbs { display: flex; }
+  .epreview .thumbs > * {
+    width: 48px; height: 48px; border-radius: 3px; border: 1px solid var(--border); object-fit: cover;
+    background: var(--row); margin-left: -14px; display: grid; place-items: center; font-size: 9px; overflow: hidden;
+  }
+  .epreview .thumbs > :first-child { margin-left: 0; }
+  .epreview span.what { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+  /* entrance, like a menu bar dropdown */
+  body.enter { animation: drop .16s cubic-bezier(.2,.8,.2,1); }
+  @keyframes drop { from { transform: translateY(-6px); } to { transform: none; } }
+
+  /* ---------- notch: the panel hangs from the camera notch and grows out of it ---------- */
+  /* a (transparent) image on <html> stops body's black from spilling across the whole window */
+  html.notch { --nw: 176px; --nh: 32px; --ear: 12px; background: linear-gradient(transparent, transparent); }
+  html.notch body {
+    margin: 0 var(--ear); padding-top: var(--nh); background: #000; border-radius: 0 0 22px 22px;
+    clip-path: inset(0 round 0 0 22px 22px);
+    transition: clip-path .42s cubic-bezier(.3,1.15,.45,1);
+  }
+  html.notch.shut body {
+    clip-path: inset(0 calc(50% - var(--nw) / 2) calc(100% - max(var(--nh), 4px)) round 0 0 10px 10px);
+    transition: clip-path .26s cubic-bezier(.5,0,.65,1);
+  }
+  html.notch body > * { transition: opacity .2s .12s; }
+  html.notch.shut body > * { opacity: 0; transition: opacity .1s; }
+  html.notch body.enter { animation: none; }
+  html.notch header { -webkit-app-region: no-drag; }
+  body.grabbing, body.grabbing * { cursor: grabbing !important; }
+  html.notch .resize { display: none; }
+  /* concave corners where the panel meets the top of the screen, like the notch itself */
+  html.notch::before, html.notch::after {
+    content: ''; position: fixed; top: 0; width: var(--ear); height: var(--ear); z-index: 10;
+    transition: opacity .2s .1s;
+  }
+  html.notch::before { left: 0; background: radial-gradient(circle at 0 100%, transparent calc(var(--ear) - .5px), #000 var(--ear)); }
+  html.notch::after { right: 0; background: radial-gradient(circle at 100% 100%, transparent calc(var(--ear) - .5px), #000 var(--ear)); }
+  html.notch.shut::before, html.notch.shut::after { opacity: 0; transition: opacity .08s; }
+  /* ---------- glass: native macOS translucency instead of the Are.na look ----------
+     The window itself is a blurred material (vibrancy); everything here is translucent
+     fills and hairlines on top of it, SF type, big soft radii, round glass buttons. */
+  html.glass {
+    color-scheme: dark;
+    --bg: transparent; --fg: rgba(255,255,255,.96); --text: rgba(255,255,255,.9);
+    --meta: rgba(255,255,255,.52); --placeholder: rgba(255,255,255,.34);
+    --border: rgba(255,255,255,.1); --rule: rgba(255,255,255,.12);
+    --control: rgba(255,255,255,.1); --control-hover: rgba(255,255,255,.16);
+    --row: rgba(255,255,255,.06); --row-hover: rgba(255,255,255,.11); --closed-text: rgba(255,255,255,.92);
+    --private-row: rgba(255,69,58,.14); --private-row-hover: rgba(255,69,58,.22); --private-text: #ff8a80; --private-text-hover: #ffb1aa;
+    --public-row: rgba(48,209,88,.13); --public-row-hover: rgba(48,209,88,.2); --public-text: #7be08f; --public-text-hover: #a6ecb2;
+    --cta: rgba(255,255,255,.92); --cta-hover: #fff; --cta-text: #111; --cta-off: rgba(255,255,255,.08); --cta-off-text: rgba(255,255,255,.34);
+    --focus: rgba(255,255,255,.55);
+    --glass-hi: rgba(255,255,255,.14);    /* top inner highlight on raised glass */
+    --glass-chip: rgba(30,30,30,.55);      /* the dark round buttons floating on images */
+    --radius: 14px;
+    background: transparent;
+  }
+  @media (prefers-color-scheme: light) {
+    html.glass {
+      color-scheme: light;
+      --fg: rgba(0,0,0,.88); --text: rgba(0,0,0,.82); --meta: rgba(0,0,0,.48); --placeholder: rgba(0,0,0,.3);
+      --border: rgba(0,0,0,.08); --rule: rgba(0,0,0,.1);
+      --control: rgba(0,0,0,.06); --control-hover: rgba(0,0,0,.1);
+      --row: rgba(255,255,255,.45); --row-hover: rgba(255,255,255,.7); --closed-text: rgba(0,0,0,.85);
+      --private-row: rgba(255,59,48,.1); --private-row-hover: rgba(255,59,48,.16); --private-text: #c4291e; --private-text-hover: #a51f16;
+      --public-row: rgba(52,199,89,.12); --public-row-hover: rgba(52,199,89,.18); --public-text: #1d8a36; --public-text-hover: #156d2a;
+      --cta: rgba(0,0,0,.86); --cta-hover: #000; --cta-text: #fff; --cta-off: rgba(0,0,0,.06); --cta-off-text: rgba(0,0,0,.3);
+      --focus: rgba(0,0,0,.4); --glass-hi: rgba(255,255,255,.7); --glass-chip: rgba(255,255,255,.62);
+    }
+  }
+  html.glass body {
+    font: 13px/1.3 Arial, sans-serif;
+    letter-spacing: -.005em; background: transparent; padding: 0 12px;
+  }
+  html.glass body.enter { animation: glassin .22s cubic-bezier(.2,.9,.25,1); }
+  @keyframes glassin { from { opacity: 0; transform: scale(.97) translateY(-4px); } to { opacity: 1; transform: none; } }
+
+  /* header: quiet title, round glass buttons, hairline */
+  html.glass header { height: 46px; border-bottom: .5px solid var(--rule); }
+  html.glass .title { font-size: 13px; font-weight: 600; color: var(--meta); letter-spacing: 0; }
+  html.glass .hbtn { width: 28px; height: 28px; border-radius: 50%; background: var(--control); }
+  html.glass .hbtn:hover { background: var(--control-hover); }
+  html.glass .hbtn svg { transform: scale(.85); }
+  html.glass .grip { opacity: .6; }
+  html.glass .more { margin-right: 8px; }
+
+  /* the capture: one big rounded card, like album art */
+  html.glass .dropzone {
+    border: 0; border-radius: var(--radius); background: var(--row);
+    box-shadow: inset 0 .5px 0 var(--glass-hi), inset 0 0 0 .5px var(--border);
+  }
+  html.glass body.dragging .dropzone { background: var(--row-hover); box-shadow: inset 0 0 0 1.5px var(--fg); }
+  html.glass .dz { width: 46px; height: 46px; border-radius: 50%; background: var(--control); color: var(--fg);
+    box-shadow: inset 0 .5px 0 var(--glass-hi); }
+  html.glass .dz:hover { background: var(--control-hover); transform: scale(1.04); }
+  html.glass .dz { transition: background .15s, transform .2s cubic-bezier(.3,1.5,.5,1); }
+  html.glass .dz svg { width: 20px; height: 20px; }
+  html.glass .dz-label b { font-size: 17px; font-weight: 600; color: var(--fg); letter-spacing: -.01em; }
+  html.glass .dz-label span { font-size: 12px; color: var(--meta); }
+  html.glass .grid { border-radius: var(--radius); gap: 3px; }
+  html.glass .m { border: 0; border-radius: 6px; background: var(--row); }
+  html.glass .m.pic { background: rgba(255,255,255,.025); }
+  html.glass .m.pic .fit { border-radius: 8px; }
+  html.glass .grid .crow:first-child .m:first-child { border-top-left-radius: var(--radius); }
+  html.glass .m .x, html.glass .m .badge, html.glass .tile .x {
+    background: var(--glass-chip); color: var(--fg); -webkit-backdrop-filter: blur(12px) saturate(1.6); backdrop-filter: blur(12px) saturate(1.6);
+  }
+  html.glass .m .x { top: 8px; right: 8px; }
+  html.glass .m .badge { border-radius: 5px; padding: 2px 6px; left: 8px; bottom: 8px; }
+  html.glass .m.add, html.glass .m.compose { border: 0; background: var(--row); box-shadow: inset 0 0 0 .5px var(--border); }
+
+  /* link source: a now-playing style row */
+  html.glass .source {
+    height: 56px; border: 0; border-radius: var(--radius); background: var(--row); padding: 0 10px;
+    box-shadow: inset 0 .5px 0 var(--glass-hi), inset 0 0 0 .5px var(--border);
+  }
+  html.glass .label { color: var(--fg); font-weight: 600; font-size: 13px; }
+  html.glass .thumbs img, html.glass .thumbs i { border-radius: 6px; border: 0; width: 30px; height: 30px; }
+  html.glass .mode { border-radius: 50%; width: 30px; height: 30px; }
+  html.glass .mode.on { background: var(--control-hover); }
+  html.glass .edit, html.glass #medit {
+    border-radius: 99px; height: 26px; padding: 0 12px; font-weight: 600; font-size: 12px; background: var(--control);
+  }
+  html.glass .mediabar { padding: 2px 0; }
+
+  /* fields: soft wells, no outlines */
+  html.glass .field, html.glass .search, html.glass .composer {
+    border: 0; border-radius: 11px; background: var(--control); box-shadow: inset 0 0 0 .5px var(--border);
+  }
+  html.glass .search { height: 36px; }
+  html.glass .search:focus-within, html.glass .field:focus, html.glass .composer:focus-within { box-shadow: inset 0 0 0 1px var(--focus); }
+  html.glass .search input { font-size: 13px; }
+  html.glass .composer.reveal:not(.open), html.glass .composer.bar:not(.open) { box-shadow: none; background: transparent; }
+
+  /* section label instead of an underlined tab */
+  html.glass .tabs {
+    justify-content: flex-start; height: 26px; margin-top: 12px; padding: 0 4px; border-bottom: 0;
+    font-size: 11px; font-weight: 600; letter-spacing: .02em; color: var(--meta);
+  }
+
+  /* channels: rounded translucent rows */
+  html.glass .list { gap: 4px; padding-top: 4px; }
+  html.glass .row { height: 38px; border-radius: 10px; font-size: 13px; outline: 0; transition: background .12s; }
+  html.glass .row .name, html.glass .row .owner { font-size: 13px; }
+  html.glass .row .name { font-weight: 500; }
+  html.glass .row .n, html.glass .row .owner { opacity: .6; }
+  html.glass .row.sel { box-shadow: inset 0 0 0 1.5px currentColor; }
+  html.glass .row.hl:not(.sel) { box-shadow: none; }
+  html.glass .row.new.hl { box-shadow: inset 0 0 0 1px var(--border); }
+
+  /* footer: hairline, then a big pill */
+  html.glass footer { padding: 10px 0 14px; border-top: .5px solid var(--rule); margin: 0 -12px; padding-left: 12px; padding-right: 12px; }
+  html.glass .cta {
+    height: 38px; border-radius: 12px; font-weight: 600; font-size: 13px;
+    box-shadow: inset 0 .5px 0 var(--glass-hi); transition: background .15s, transform .15s;
+  }
+  html.glass .cta:active:not(:disabled) { transform: scale(.985); filter: none; }
+  html.glass #cta::after { font-size: 11px; opacity: .55; letter-spacing: .5px; }
+  html.glass .cta.secondary { background: var(--control); color: var(--fg); }
+  html.glass .cta.secondary:hover:not(:disabled) { background: var(--control-hover); }
+
+  /* done */
+  html.glass .view.done { padding: 12px 0 14px; gap: 8px; }
+  html.glass .done .cta { height: 40px; font-size: 14px; }
+  html.glass .done kbd { background: var(--control); border-radius: 6px; font-size: 11px; font-weight: 500; }
+  html.glass #doneclose::before { left: 14px; right: 14px; top: auto; bottom: 5px; height: 3px; border-radius: 2px; }
+
+  /* sign in + edit */
+  html.glass .hero h1 { font-weight: 700; font-size: 17px; letter-spacing: -.01em; }
+  html.glass .epreview .thumbs > * { border-radius: 8px; border: 0; }
+  html.glass .tile { border: 0; border-radius: 8px; }
+  html.glass .navback { border-radius: 99px; font-size: 13px; font-weight: 600; }
+  html.glass .resize { opacity: .5; }
+</style>
+</head>
+<body>
+  <header>
+    <svg class="logo" aria-label="Are.na" viewBox="0 0 150.4 89" width="22" height="13.0" fill="currentColor" fill-rule="evenodd"><path d="M148.93 62.356l-20.847-16.384c-1.276-1-1.276-2.642 0-3.645l20.848-16.38c1.28-1.002 1.815-2.695 1.19-3.76-.626-1.062-2.374-1.44-3.88-.84l-24.79 9.874c-1.507.606-2.927-.22-3.153-1.83L114.57 2.926C114.34 1.317 113.13 0 111.877 0c-1.247 0-2.456 1.317-2.68 2.925l-3.73 26.467c-.228 1.61-1.646 2.434-3.155 1.83l-24.38-9.71c-1.512-.602-3.975-.602-5.483 0l-24.384 9.71c-1.508.604-2.928-.22-3.154-1.83L41.186 2.925C40.956 1.317 39.748 0 38.5 0c-1.252 0-2.463 1.317-2.688 2.925l-3.73 26.467c-.226 1.61-1.645 2.434-3.153 1.83L4.14 21.35c-1.507-.603-3.252-.223-3.878.838-.625 1.066-.092 2.76 1.184 3.76l20.85 16.38c1.277 1.003 1.277 2.645 0 3.646L1.446 62.356C.166 63.358-.364 65.152.26 66.34c.627 1.19 2.372 1.668 3.877 1.064l24.567-9.866c1.51-.603 2.914.218 3.125 1.828l3.544 26.696c.214 1.607 1.618 2.923 3.12 2.923 1.5 0 2.905-1.315 3.12-2.923l3.55-26.696c.21-1.61 1.62-2.43 3.122-1.828l24.164 9.698c1.506.606 3.97.606 5.477 0l24.16-9.698c1.504-.603 2.91.218 3.125 1.828l3.55 26.696c.212 1.607 1.617 2.923 3.115 2.923 1.502 0 2.907-1.315 3.12-2.923l3.55-26.696c.216-1.61 1.62-2.43 3.124-1.828l24.57 9.866c1.5.604 3.25.125 3.876-1.063.627-1.186.094-2.98-1.185-3.982zM95.89 46.18L77.53 60.315c-1.285.99-3.393.99-4.674 0L54.49 46.18c-1.284-.99-1.294-2.62-.02-3.625l18.4-14.493c1.274-1.005 3.363-1.005 4.638 0l18.4 14.493c1.277 1.004 1.267 2.634-.02 3.626z"/></svg>
+    <svg class="grip" width="6" height="11" viewBox="0 0 6 11" fill="currentColor"><circle cx="1" cy="1" r="1"/><circle cx="5" cy="1" r="1"/><circle cx="1" cy="5.5" r="1"/><circle cx="5" cy="5.5" r="1"/><circle cx="1" cy="10" r="1"/><circle cx="5" cy="10" r="1"/></svg>
+    <div class="title" id="htitle">Connect</div>
+    <button class="navback" id="navback" aria-label="Back">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Edit</span>
+    </button>
+    <button class="hbtn more" id="more">
+      <svg width="14" height="4" viewBox="0 0 14 4" fill="currentColor"><circle cx="2" cy="2" r="1.3"/><circle cx="7" cy="2" r="1.3"/><circle cx="12" cy="2" r="1.3"/></svg>
+    </button>
+    <button class="hbtn" id="close">
+      <svg class="icon" width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2 2 12"/></svg>
+    </button>
+  </header>
+
+  <section class="view signin" id="signin" hidden>
+    <div class="step" id="s-start">
+      <div class="hero">
+        <svg aria-hidden="true" viewBox="0 0 150.4 89" width="56" height="33.1" fill="currentColor" fill-rule="evenodd"><path d="M148.93 62.356l-20.847-16.384c-1.276-1-1.276-2.642 0-3.645l20.848-16.38c1.28-1.002 1.815-2.695 1.19-3.76-.626-1.062-2.374-1.44-3.88-.84l-24.79 9.874c-1.507.606-2.927-.22-3.153-1.83L114.57 2.926C114.34 1.317 113.13 0 111.877 0c-1.247 0-2.456 1.317-2.68 2.925l-3.73 26.467c-.228 1.61-1.646 2.434-3.155 1.83l-24.38-9.71c-1.512-.602-3.975-.602-5.483 0l-24.384 9.71c-1.508.604-2.928-.22-3.154-1.83L41.186 2.925C40.956 1.317 39.748 0 38.5 0c-1.252 0-2.463 1.317-2.688 2.925l-3.73 26.467c-.226 1.61-1.645 2.434-3.153 1.83L4.14 21.35c-1.507-.603-3.252-.223-3.878.838-.625 1.066-.092 2.76 1.184 3.76l20.85 16.38c1.277 1.003 1.277 2.645 0 3.646L1.446 62.356C.166 63.358-.364 65.152.26 66.34c.627 1.19 2.372 1.668 3.877 1.064l24.567-9.866c1.51-.603 2.914.218 3.125 1.828l3.544 26.696c.214 1.607 1.618 2.923 3.12 2.923 1.5 0 2.905-1.315 3.12-2.923l3.55-26.696c.21-1.61 1.62-2.43 3.122-1.828l24.164 9.698c1.506.606 3.97.606 5.477 0l24.16-9.698c1.504-.603 2.91.218 3.125 1.828l3.55 26.696c.212 1.607 1.617 2.923 3.115 2.923 1.502 0 2.907-1.315 3.12-2.923l3.55-26.696c.216-1.61 1.62-2.43 3.124-1.828l24.57 9.866c1.5.604 3.25.125 3.876-1.063.627-1.186.094-2.98-1.185-3.982zM95.89 46.18L77.53 60.315c-1.285.99-3.393.99-4.674 0L54.49 46.18c-1.284-.99-1.294-2.62-.02-3.625l18.4-14.493c1.274-1.005 3.363-1.005 4.638 0l18.4 14.493c1.277 1.004 1.267 2.634-.02 3.626z"/></svg>
+        <h1>Sign in to Are.na</h1>
+        <p>Connect your channels to save links, images<br>and files from anywhere on your Mac.</p>
+      </div>
+      <button class="cta big" id="oauth">Sign in with Are.na</button>
+      <hr class="sep">
+      <p class="or">Don’t have an account?</p>
+      <button class="cta secondary big" id="signup">Sign up</button>
+      <div class="err" id="autherr"></div>
+    </div>
+  </section>
+
+  <section class="view" id="connect">
+  <div id="linkpane">
+  <div class="source">
+    <button class="mode" id="m-link">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+    </button>
+    <button class="mode" id="m-window">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M14.5 5h-5L8 7H5a1.5 1.5 0 0 0-1.5 1.5v8.5A1.5 1.5 0 0 0 5 18.5h14a1.5 1.5 0 0 0 1.5-1.5V8.5A1.5 1.5 0 0 0 19 7h-3z"/><circle cx="12" cy="12.5" r="3"/></svg>
+    </button>
+    <button class="mode" id="m-region">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><path d="M11 4h2M11 20h2M4 11v2M20 11v2"/></svg>
+    </button>
+    <button class="mode" id="m-record">
+      <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.4" fill="currentColor" stroke="none"/></svg>
+    </button>
+    <div class="label" id="label"><div class="thumbs" id="thumbs"></div><span id="labeltext"></span></div>
+    <button class="edit" id="edit">Edit</button>
+  </div>
+
+  <div class="drawer" id="drawer" hidden>
+    <div class="tiles" id="tiles"></div>
+    <input class="field" id="title" placeholder="Title" spellcheck="false">
+    <textarea class="field" id="desc" placeholder="Description"></textarea>
+  </div>
+  </div>
+
+  <div class="media" id="mediapane" hidden>
+    <div class="dropzone" id="dropzone">
+      <div class="dz-label" id="dzlabel" aria-live="polite"><b></b><span></span></div>
+      <div class="dz-actions">
+        <button class="dz" data-act="region"><svg class="icon" viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><path d="M11 4h2M11 20h2M4 11v2M20 11v2"/></svg></button>
+        <button class="dz" data-act="record"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.4" fill="currentColor" stroke="none"/></svg></button>
+        <button class="dz" data-act="window"><svg class="icon" viewBox="0 0 24 24"><path d="M14.5 5h-5L8 7H5a1.5 1.5 0 0 0-1.5 1.5v8.5A1.5 1.5 0 0 0 5 18.5h14a1.5 1.5 0 0 0 1.5-1.5V8.5A1.5 1.5 0 0 0 19 7h-3z"/><circle cx="12" cy="12.5" r="3"/></svg></button>
+        <button class="dz" data-act="pick"><svg class="icon" viewBox="0 0 24 24"><path d="M3.5 7.5a1.5 1.5 0 0 1 1.5-1.5h4.5l2 2H19a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/></svg></button>
+        <button class="dz" data-act="paste"><svg class="icon" viewBox="0 0 24 24"><rect x="6" y="4.5" width="12" height="16" rx="1.5"/><path d="M9.5 4.5V3.5h5v1"/><path d="M9 11h6M9 14.5h4"/></svg></button>
+      </div>
+      <div class="composer reveal" id="dzwrap"><textarea class="tcomp" id="dztext" rows="1" placeholder="Paste text" spellcheck="false"></textarea><button class="tsend" tabindex="-1" aria-label="Add text"><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+    </div>
+    <div class="grid" id="grid" hidden></div>
+    <div class="mediabar" id="mediabar">
+      <button class="mode" id="mm-region">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><path d="M11 4h2M11 20h2M4 11v2M20 11v2"/></svg>
+      </button>
+      <button class="mode" id="mm-record">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.4" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <button class="mode" id="mm-window">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M14.5 5h-5L8 7H5a1.5 1.5 0 0 0-1.5 1.5v8.5A1.5 1.5 0 0 0 5 18.5h14a1.5 1.5 0 0 0 1.5-1.5V8.5A1.5 1.5 0 0 0 19 7h-3z"/><circle cx="12" cy="12.5" r="3"/></svg>
+      </button>
+      <button class="mode" id="mm-pick">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M3.5 7.5a1.5 1.5 0 0 1 1.5-1.5h4.5l2 2H19a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/></svg>
+      </button>
+      <button class="mode" id="mm-paste"><svg class="icon" viewBox="0 0 24 24"><rect x="6" y="4.5" width="12" height="16" rx="1.5"/><path d="M9.5 4.5V3.5h5v1"/><path d="M9 11h6M9 14.5h4"/></svg></button>
+      <span class="count" id="mcount"></span>
+      <div class="composer bar" id="barwrap"><textarea class="tcomp" id="bartext" rows="1" placeholder="Paste text" spellcheck="false"></textarea><button class="tsend" tabindex="-1" aria-label="Add text"><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+      <button class="edit" id="medit">Edit</button>
+    </div>
+    <div class="drawer" id="mdrawer" hidden>
+      <input class="field" id="mtitle" placeholder="Title" spellcheck="false">
+      <textarea class="field" id="mdesc" placeholder="Description"></textarea>
+    </div>
+  </div>
+
+  <div class="editpage" id="editpage" hidden>
+    <div class="epreview" id="epreview"></div>
+  </div>
+  <label class="search">
+    <input id="q" placeholder="Type to search..." spellcheck="false" autocomplete="off">
+    <svg class="icon" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg>
+  </label>
+
+  <div class="tabs" id="tab">Recent channels</div>
+  <div class="list" id="list"></div>
+
+  <footer><button class="cta" id="cta" disabled>Connect to 0 channels</button></footer>
+  </section>
+
+  <section class="view done" id="done" hidden>
+    <button class="cta secondary" id="openblock"><span>Open block</span><kbd>⌘⇧O</kbd></button>
+    <button class="cta secondary" id="doneclose">Close<kbd>ESC</kbd></button>
+  </section>
+
+  <input type="file" id="filepick" multiple hidden>
+
+<script>
+const $ = (id) => document.getElementById(id);
+// notch mode: the main process loads us with ?notch=1&nw=…&nh=… (camera notch size)
+const NOTCH = new URLSearchParams(location.search);
+if (NOTCH.get('look') === 'glass') document.documentElement.classList.add('glass');
+if (NOTCH.get('notch') === '1') {
+  const root = document.documentElement;
+  root.classList.add('notch', 'shut');
+  root.style.setProperty('--nw', `${NOTCH.get('nw')}px`);
+  root.style.setProperty('--nh', `${NOTCH.get('nh')}px`);
+}
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const isURL = (s) => /^https?:\/\/\S+$/i.test(s.trim());
+const isImagePath = (s) => /\.(png|jpe?g|gif|webp|avif|svg|heic|heif|tiff?|bmp)$/i.test(s);
+const isImageURL = (s) => /\.(png|jpe?g|gif|webp|avif|svg)(\?.*)?$/i.test(s);
+const host = (u) => { try { return new URL(u).host.replace(/^www\./, ''); } catch { return u; } };
+const CHECK = '<svg class="check icon" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7"/></svg>';
+
+const state = {
+  items: [],          // { kind: link|image|file|text, url?, path?, dataURL?, text?, title?, name?, preview? }
+  mode: 'link',       // which capture button is lit: link | window | region | null (dropped/pasted)
+  tab: null,          // front browser tab, if any
+  channels: [],
+  selected: new Set(),
+  query: '',
+  hl: -1,
+  newStatus: 'private',
+  busy: false,
+  auth: null,
+  loading: false,
+  listError: '',
+  found: {},        // remote search results by query
+  view: (() => { try { return localStorage.getItem('view') || 'link'; } catch { return 'link'; } })(),
+  media: [],        // Images view: { kind: image|file, path?, dataURL?, url?, name, title, preview, badge }
+};
+const activeItems = () => (state.view === 'media' ? state.media : state.items);
+
+// ---------- views (Tab switches; also in the ⋯ menu) ----------
+
+function setView(v) {
+  state.view = v;
+  try { localStorage.setItem('view', v); } catch {}
+  $('linkpane').hidden = v !== 'link';
+  $('mediapane').hidden = v !== 'media';
+  if (v === 'link') renderSource(); else renderMedia();
+  updateCTA();
+}
+window.arena.onSetView?.((v) => { if (editing) toggleEdit(false); setView(v); $('q').focus(); });
+const nextView = () => setView(state.view === 'link' ? 'media' : 'link');
+
+// ---------- images view ----------
+
+const RENDERABLE = /^image\/(gif|png|jpe?g|webp|avif|svg\+xml|bmp)$/;
+const badgeFor = (name = '', type = '') => {
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  if (ext === 'gif' || type === 'image/gif') return 'GIF';
+  if (/^(mp4|mov|m4v|webm)$/.test(ext) || type.startsWith('video/')) return 'VIDEO';
+  if (ext === 'pdf') return 'PDF';
+  if (/^(mp3|wav|aiff?|m4a|flac)$/.test(ext)) return 'AUDIO';
+  return '';
+};
+
+function addMedia(items) {
+  state.media.push(...items.filter(Boolean));
+  setView('media');
+
+}
+
+function renderMedia() {
+  // while a screen recording is being saved, a placeholder tile holds its spot
+  const m = state.recSaving ? [...state.media, { kind: 'saving' }] : state.media;
+  $('dropzone').hidden = m.length > 0;
+  $('mediabar').hidden = !m.length;   // empty: the buttons live inside the drop area
+  $('grid').hidden = !m.length;
+  if (!m.length && !$('mdrawer').hidden) toggleEdit(false, 'media');
+  $('mtitle').hidden = state.media.length !== 1;
+  if (state.media.length === 1 && !$('mtitle').value) $('mtitle').value = state.media[0].title || '';
+  // rows of `cols`, the last row takes the remainder and stretches across
+  const cols = Math.ceil(Math.sqrt(m.length)) || 1;
+  const marks = (it, i) => `${it.badge ? `<span class="badge">${it.badge}</span>` : ''}
+      <button class="x" data-i="${i}" data-tip="Remove"><svg class="icon" viewBox="0 0 14 14"><path d="M3 3l8 8M11 3 3 11"/></svg></button>`;
+  // images keep their own shape, centred in their cell; the badge and × sit on the image itself
+  const cell = (it, i) => it.kind === 'saving'
+    ? `<figure class="m saving"><div class="ph">Saving recording…</div></figure>`
+    : it.preview
+    ? `<figure class="m pic"><span class="fit"><img src="${esc(it.preview)}" draggable="false">${marks(it, i)}</span></figure>`
+    : `<figure class="m">${it.kind === 'text' ? `<p class="tx">${esc(it.text)}</p>`
+      : `<div class="ph">${esc(it.name || host(it.url || ''))}</div>`}${marks(it, i)}</figure>`;
+  let html = '';
+  for (let r = 0; r < m.length; r += cols) {
+    html += `<div class="crow">${m.slice(r, r + cols).map((it, j) => cell(it, r + j)).join('')}</div>`;
+  }
+  $('grid').innerHTML = html;
+  // one image: like the corner card, the box takes the picture's shape — a wide shot gets a
+  // shorter box (down to 2.4:1), a tall one stays square with the picture centred on the stage
+  $('grid').style.aspectRatio = '';
+  $('grid').querySelectorAll('.pic img').forEach((img) => {
+    const fit = () => {
+      if (!img.naturalWidth) return;
+      const ar = img.naturalWidth / img.naturalHeight;
+      const box = img.closest('.fit').style;
+      box.setProperty('--ar', ar);
+      box.setProperty('--nat', `${img.naturalWidth}px`);
+      if (m.length === 1) $('grid').style.aspectRatio = String(Math.min(2.4, Math.max(1, ar)));
+    };
+    if (img.complete) fit(); else img.addEventListener('load', fit, { once: true });
+  });
+  const imgs = m.filter((i) => i.kind === 'image').length, files = m.length - imgs;
+  void files;
+  $('mcount').textContent = !m.length ? '' :
+    [imgs && `${imgs} image${imgs > 1 ? 's' : ''}`, files && `${files} file${files > 1 ? 's' : ''}`].filter(Boolean).join(' · ');
+  updateCTA();
+}
+
+// ---------- text composer (drop area + grid tile) ----------
+
+function addText(text, refocus) {
+  text = text.replace(/\s+$/, '');
+  if (!text.trim()) return;
+  const it = isURL(text) ? textItem(text) : { kind: 'text', text, title: '' };
+  if (it.kind === 'image') it.badge = badgeFor(it.url.split('?')[0]);
+  if (it.kind === 'link') it.badge = 'LINK';
+  if (it.kind === 'text') it.badge = 'TEXT';
+  addMedia([it]);
+  if (refocus) requestAnimationFrame(() => setComposer('bar', true));
+}
+
+function autosize() { /* the field stays one line; pasted text goes straight to the grid */ }
+
+function bindComposer(el) {
+  if (!el || el.dataset.bound) return;
+  el.dataset.bound = '1';
+  el.addEventListener('paste', (e) => {
+    if ([...e.clipboardData.files].length) return;          // images/files: handled by the window paste handler
+    const text = e.clipboardData.getData('text/plain');
+    if (!text.trim()) return;
+    e.preventDefault();
+    el.value = '';
+    addText(text, true);
+  });
+  el.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.metaKey) {
+      e.preventDefault(); e.stopPropagation();
+      const v = el.value; el.value = ''; autosize(el);
+      addText(v, true);
+    } else if (e.key === 'Escape') {
+      e.preventDefault(); e.stopPropagation();
+      if (el.value) { el.value = ''; autosize(el); } else setComposer(el.id === 'dztext' ? 'dz' : 'bar', false);
+    }
+  });
+  const send = el.parentElement.querySelector('.tsend');
+  send.addEventListener('mousedown', (e) => e.preventDefault());   // keep focus in the field
+  send.addEventListener('click', () => { const v = el.value; if (!v.trim()) return el.focus(); el.value = ''; addText(v, true); });
+  el.addEventListener('blur', () => {
+    // clicking away from an empty field tucks it away again
+    setTimeout(() => { if (!el.value && document.activeElement !== el) setComposer(el.id === 'dztext' ? 'dz' : 'bar', false); }, 120);
+  });
+}
+
+// open/close the Paste text field (animated by CSS)
+function setComposer(which, open) {
+  const wrap = $(which === 'dz' ? 'dzwrap' : 'barwrap');
+  const field = $(which === 'dz' ? 'dztext' : 'bartext');
+  const btn = which === 'dz' ? document.querySelector('.dz[data-act="paste"]') : $('mm-paste');
+  open = open ?? !wrap.classList.contains('open');
+  wrap.classList.toggle('open', open);
+  btn?.classList.toggle('on', open);
+  if (open) setTimeout(() => field.focus(), 60);
+  else { field.value = ''; if (document.activeElement === field) $('q').focus(); }
+}
+$('mm-paste').addEventListener('mousedown', (e) => e.preventDefault());   // keep focus → no blur-close race
+$('mm-paste').onclick = () => setComposer('bar');
+document.querySelector('.dz[data-act="paste"]').addEventListener('mousedown', (e) => e.preventDefault());
+bindComposer($('dztext'));
+bindComposer($('bartext'));
+
+
+$('grid').addEventListener('click', (e) => {
+  const x = e.target.closest('.x');
+  if (x) { state.media.splice(+x.dataset.i, 1); renderMedia(); }
+  if (e.target.closest('#madd')) $('filepick').click();
+});
+$('dropzone').onclick = (e) => {
+  if (e.target.closest('.composer')) return;
+  const b = e.target.closest('.dz');
+  if (!b) return $('filepick').click();          // clicking the empty area still opens the picker
+  ({ region: () => $('mm-region').click(), window: () => $('mm-window').click(), record: () => record(),
+     paste: () => setComposer('dz'), pick: () => $('filepick').click() })[b.dataset.act]();
+};
+// from the ⋯ / Dock menu: run one of the Desktop tools in the panel
+window.arena.onAct?.((act) => {
+  if (act === 'edit') return toggleEdit();   // ⇧⌘E inside the panel (the global ⇧⌘E would take it otherwise)
+  if (editing) toggleEdit(false);
+  if (state.view !== 'media') setView('media');
+  ({ record: () => record(), pick: () => $('filepick').click(),
+     paste: () => setComposer($('dropzone').hidden ? 'mm' : 'dz', true) })[act]?.();
+});
+$('mm-region').onclick = () => screenshot('region');
+$('mm-record').onclick = () => record();
+$('mm-window').onclick = () => screenshot('window');
+$('mm-pick').onclick = () => $('filepick').click();
+
+// ---------- source ----------
+
+function setItems(items, mode) {
+  state.items = items; state.mode = mode;
+  $('title').value = items.length === 1 ? (items[0].title || '') : '';
+  renderSource();
+}
+function addItems(items) {
+  // dropping/pasting replaces the auto-detected page; further drops accumulate
+  const base = state.mode === 'link' && state.items.length === 1 && state.items[0].auto ? [] : state.items;
+  setItems([...base, ...items], null);
+}
+
+function renderSource() {
+  for (const m of ['link', 'window', 'region']) $(`m-${m}`).classList.toggle('on', state.mode === m);
+  const its = state.items;
+  let text = '', empty = false;
+  if (!its.length) { text = state.mode === 'link' ? 'No page — drop, paste or capture' : 'Nothing yet'; empty = true; }
+  else if (its.length > 1) text = `${its.length} blocks`;
+  else {
+    const it = its[0];
+    const title = $('title').value.trim() || it.title;
+    if (it.kind === 'link' || (it.kind === 'image' && it.url)) text = `${host(it.url)}${title ? ' | ' + title : ''}`;
+    else if (it.kind === 'text') text = it.text.replace(/\s+/g, ' ');
+    else text = title || it.name || 'Image';
+  }
+  $('label').classList.toggle('empty', empty);
+  $('labeltext').textContent = text;
+  $('thumbs').innerHTML = its.filter((i) => i.preview).slice(0, 3).map((i) => `<img src="${esc(i.preview)}">`).join('');
+  $('tiles').innerHTML = its.map((it, i) => `
+    <div class="tile">${it.preview ? `<img src="${esc(it.preview)}">` : esc(it.kind === 'link' ? host(it.url) : it.kind === 'text' ? it.text.slice(0, 40) : it.name)}
+      <button class="x" data-i="${i}" data-tip="Remove"><svg class="icon" viewBox="0 0 14 14"><path d="M3 3l8 8M11 3 3 11"/></svg></button></div>`).join('');
+  $('tiles').hidden = its.length < 2 && !its.some((i) => i.preview);
+  $('title').hidden = its.length > 1;
+  updateCTA();
+}
+
+$('tiles').addEventListener('click', (e) => {
+  const x = e.target.closest('.x');
+  if (x) { state.items.splice(+x.dataset.i, 1); renderSource(); }
+});
+$('title').addEventListener('input', renderSource);
+
+let editing = null;   // { drawer, home, next } while the edit page is showing
+function renderEditPreview(view) {
+  const items = view === 'media' ? state.media : state.items;
+  const thumbs = items.slice(0, 4).map((it) => it.preview ? `<img src="${esc(it.preview)}">`
+    : `<i>${esc(it.kind === 'text' ? 'TEXT' : it.kind === 'link' ? 'LINK' : (it.name || '').split('.').pop().toUpperCase())}</i>`).join('');
+  const one = items[0];
+  const what = !items.length ? 'Nothing added yet'
+    : items.length > 1 ? `${items.length} ${view === 'media' ? 'items' : 'blocks'}`
+    : one.kind === 'link' ? `${host(one.url)}${one.title ? ' | ' + one.title : ''}`
+    : one.kind === 'text' ? one.text.replace(/\s+/g, ' ') : (one.name || one.title || 'Image');
+  $('epreview').innerHTML = `<div class="thumbs">${thumbs}</div><span class="what">${esc(what)}</span>`;
+}
+function toggleEdit(force, view = state.view) {
+  const drawerId = view === 'media' ? 'mdrawer' : 'drawer';
+  const drawer = $(drawerId);
+  const open = force ?? !(editing && editing.drawer === drawer);
+  if (open && !editing) {
+    renderEditPreview(view);
+    // take exactly the pane's place (same height + top margin) so the channels below don't move
+    const pane = $(view === 'media' ? 'mediapane' : 'linkpane');
+    $('editpage').style.height = `${pane.getBoundingClientRect().height}px`;
+    $('editpage').style.marginTop = getComputedStyle(pane).marginTop;
+    editing = { drawer, home: drawer.parentElement, next: drawer.nextSibling };
+    $('editpage').appendChild(drawer);
+    drawer.hidden = false;
+    $('editpage').hidden = false;
+    document.body.classList.add('editing');
+    hideTip();
+    const [t, d] = view === 'media' ? ['mtitle', 'mdesc'] : ['title', 'desc'];
+    requestAnimationFrame(() => ($(t).hidden ? $(d) : $(t)).focus());
+  } else if (!open && editing && editing.drawer === drawer) {
+    editing.home.insertBefore(drawer, editing.next);
+    drawer.hidden = true;
+    editing = null;
+    $('editpage').hidden = true;
+    document.body.classList.remove('editing');
+    if (view === state.view) $('q').focus();
+    if (view === 'link') renderSource();
+  }
+}
+$('edit').onclick = () => toggleEdit(true, 'link');
+$('medit').onclick = () => toggleEdit(true, 'media');
+// drag the panel by the grip (the rest of the header drags natively)
+document.querySelector('.grip').addEventListener('pointerdown', (e) => {
+  if (e.button !== 0 || NOTCH.has('notch')) return;
+  e.preventDefault();
+  const h = e.currentTarget;
+  h.setPointerCapture(e.pointerId);
+  document.body.classList.add('grabbing');
+  window.arena.drag('start');
+  const end = () => {
+    document.body.classList.remove('grabbing');
+    window.arena.drag('end');
+    h.removeEventListener('pointerup', end); h.removeEventListener('lostpointercapture', end);
+  };
+  h.addEventListener('pointerup', end); h.addEventListener('lostpointercapture', end);
+});
+$('navback').onclick = () => toggleEdit(false);
+
+async function useLink() {
+  state.mode = 'link';
+  const tab = state.tab || (await window.arena.frontTab());
+  if (tab) setItems([{ kind: 'link', url: tab.url, title: tab.title, auto: true }], 'link');
+  else {
+    const c = await window.arena.peekClipboard();
+    if (c && c.text && isURL(c.text)) setItems([{ kind: 'link', url: c.text.trim() }], 'link');
+    else setItems([], 'link');
+  }
+  $('q').focus();
+}
+
+async function screenshot(mode) {
+  const dataURL = await window.arena.screenshot(mode);
+  if (!dataURL) return $('q').focus();
+  const stamp = new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+  if (state.view === 'media') { addMedia([{ kind: 'image', dataURL, preview: dataURL, title: `Screenshot ${stamp}` }]); return $('q').focus(); }
+  setItems([{ kind: 'image', dataURL, preview: dataURL, title: `Screenshot ${stamp}` }], mode);
+  $('q').focus();
+}
+
+$('m-link').onclick = useLink;
+$('m-window').onclick = () => screenshot('window');
+$('m-region').onclick = () => screenshot('region');
+$('m-record').onclick = () => record();
+
+// Screen recording: drag the area to record (macOS's screencapture, selection only), then ■ in the
+// menu bar to stop. It lands in the Desktop view as a GIF (or the .mov if
+// it couldn't be converted — see toGif in main.js).
+window.arena.onRecordSaving((on) => {
+  state.recSaving = on;
+  if (on && state.view !== 'media') setView('media');
+  renderMedia();
+});
+async function record() {
+  const p = await window.arena.record();
+  if (!p) return $('q').focus();
+  const stamp = new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+  if (state.view !== 'media') setView('media');
+  const gif = /\.gif$/i.test(p);
+  addMedia([{ kind: gif ? 'image' : 'file', path: p, name: p.split('/').pop(), badge: gif ? 'GIF' : 'VIDEO',
+    title: `Screen Recording ${stamp}`, preview: await window.arena.preview(p) }]);
+  $('q').focus();
+}
+
+// ---------- drop / paste / pick ----------
+
+async function fileItem(file) {
+  const p = window.arena.pathFor(file);
+  const img = file.type.startsWith('image/');
+  if (p) return { kind: img || isImagePath(p) ? 'image' : 'file', path: p, name: file.name,
+    title: file.name.replace(/\.[^.]+$/, ''), badge: badgeFor(file.name, file.type),
+    // browser-renderable images preview from the file itself (GIFs animate); others via Quick Look
+    preview: RENDERABLE.test(file.type) ? URL.createObjectURL(file) : await window.arena.preview(p) };
+  if (img) {
+    const dataURL = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(file); });
+    return { kind: 'image', dataURL, preview: dataURL, title: 'Pasted image' };
+  }
+  return null;
+}
+function textItem(text) {
+  text = (text || '').trim();
+  if (!text) return null;
+  if (isURL(text)) return isImageURL(text) ? { kind: 'image', url: text, preview: text } : { kind: 'link', url: text };
+  return { kind: 'text', text };
+}
+
+let depth = 0;
+window.addEventListener('dragenter', (e) => { e.preventDefault(); depth++; document.body.classList.add('dragging'); });
+window.addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; document.body.classList.remove('dragging'); } });
+window.addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+window.addEventListener('drop', async (e) => {
+  e.preventDefault(); depth = 0; document.body.classList.remove('dragging');
+  if (!$('signin').hidden) return;
+  const dt = e.dataTransfer;
+  if (dt.files.length) return addMedia(await Promise.all([...dt.files].map(fileItem)));
+  const html = dt.getData('text/html');
+  const img = html && html.match(/<img[^>]+src="([^"]+)"/i);
+  if (img && isURL(img[1])) return addMedia([{ kind: 'image', url: img[1], preview: img[1], badge: badgeFor(img[1].split('?')[0]) }]);
+  const uri = dt.getData('text/uri-list').split('\n').find((l) => l && !l.startsWith('#'));
+  const it = textItem(uri || dt.getData('text/plain'));
+  if (!it) return;
+  if (it.kind === 'image') return addMedia([{ ...it, badge: badgeFor(it.url.split('?')[0]) }]);
+  if (state.view === 'media') return addText(text);
+  addItems([it]); setView('link');
+});
+
+window.addEventListener('paste', async (e) => {
+  if (e.defaultPrevented || !$('signin').hidden) return;
+  const files = [...e.clipboardData.files];
+  if (files.length) { e.preventDefault(); return addMedia(await Promise.all(files.map(fileItem))); }
+  const text = e.clipboardData.getData('text/plain');
+  const content = isURL(text) || text.includes('\n') || text.length > 60;
+  if (e.target.matches('input, textarea') && !(e.target.id === 'q' && content)) return;
+  e.preventDefault();
+  const it = textItem(text);
+  if (!it) return;
+  if (it.kind === 'image') return addMedia([{ ...it, badge: badgeFor(it.url.split('?')[0]) }]);
+  if (state.view === 'media') return addText(uri || dt.getData('text/plain'));
+  addItems([it]); setView('link');
+});
+
+$('filepick').onchange = async (e) => {
+  addMedia(await Promise.all([...e.target.files].map(fileItem)));
+  e.target.value = '';
+};
+
+// ---------- channels ----------
+
+function filtered() {
+  const q = state.query.trim().toLowerCase();
+  let list = q ? state.channels.filter((c) => c.title.toLowerCase().includes(q)) : state.channels;
+  if (q && state.found[q]) {
+    const seen = new Set(list.map((c) => c.slug));
+    list = list.concat(state.found[q].filter((c) => !seen.has(c.slug)));
+  }
+  return { list, canCreate: !!q && !list.some((c) => c.title.toLowerCase() === q) };
+}
+
+function renderChannels(scroll = false) {
+  const { list, canCreate } = filtered();
+  $('tab').textContent = state.query.trim() ? 'Search results' : 'Recent channels';
+  let html = list.map((c, i) => `
+    <div class="row ${c.status} ${state.selected.has(c.slug) ? 'sel' : ''} ${i === state.hl ? 'hl' : ''}" data-i="${i}">
+      <span class="name">${esc(c.title)}</span><span class="n">${c.length}</span>
+      <span class="gap"></span><span class="owner">${esc(c.owner)}</span>${CHECK}
+    </div>`).join('');
+  if (canCreate) {
+    const i = list.length;
+    html += `
+      <div class="row new ${i === state.hl ? 'hl' : ''}" data-i="${i}">
+        <svg class="plus icon" viewBox="0 0 14 14"><path d="M7 1.5v11M1.5 7h11"/></svg>
+        <span class="name">Create new private channel “${esc(state.query.trim())}”</span>
+      </div>`;
+  }
+  if (!list.length && !canCreate) {
+    html = state.loading ? ghosts(8)
+      : `<div class="none">${state.listError ? esc(state.listError) : 'No channels yet — type a name to create one'}</div>`;
+  }
+  $('list').innerHTML = html;
+  // only keyboard navigation scrolls; hovering must never move the list under the pointer
+  if (scroll) $('list').querySelector('.hl')?.scrollIntoView({ block: 'nearest' });
+  updateCTA();
+}
+
+const GHOST_W = ['46%', '30%', '38%', '52%', '34%', '42%'];
+const ghosts = (n) => Array.from({ length: n }, (_, i) =>
+  `<div class="row ghost" style="--w:${GHOST_W[i % GHOST_W.length]};--d:${(i * 0.12).toFixed(2)}s"><i class="g-name"></i><i class="g-n"></i><i class="g-owner"></i></div>`).join('');
+async function loadChannels() {
+  state.loading = !state.channels.length; state.listError = '';
+  renderChannels();
+  try { state.channels = await window.arena.listChannels(); }
+  catch (e) { state.listError = `Couldn’t load channels — ${cleanErr(e)}`; }
+  state.loading = false;
+  renderChannels();
+}
+
+// a fresher list arrived from Are.na (the first one may have come from the cache)
+window.arena.onChannels((list) => {
+  state.channels = list; state.loading = false; state.listError = '';
+  if (!$('connect').hidden) renderChannels();
+});
+
+const cleanErr = (e) => String(e?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+
+async function activate(i) {
+  const { list, canCreate } = filtered();
+  if (i >= 0 && i < list.length) {
+    const s = list[i].slug;
+    state.selected.has(s) ? state.selected.delete(s) : state.selected.add(s);
+  } else if (canCreate && i === list.length) {
+    try {
+      const ch = await window.arena.createChannel(state.query.trim(), state.newStatus);
+      state.channels.unshift(ch);
+      state.selected.add(ch.slug);
+      state.query = ''; $('q').value = ''; state.hl = 0;
+    } catch (e) { flashCTA(`Couldn’t create channel — ${cleanErr(e)}`); }
+  }
+  renderChannels();
+}
+
+$('list').addEventListener('click', (e) => {
+  const row = e.target.closest('.row');
+  if (row) activate(+row.dataset.i);
+});
+function setHover(i) {
+  // hover only swaps the highlight class — no re-render, no scrolling
+  if (i === state.hl) return;
+  state.hl = i;
+  $('list').querySelectorAll('.row').forEach((r) => r.classList.toggle('hl', +r.dataset.i === i));
+}
+$('list').addEventListener('mousemove', (e) => {
+  const row = e.target.closest('.row');
+  setHover(row ? +row.dataset.i : -1);
+});
+$('list').addEventListener('mouseleave', () => setHover(-1));
+
+let searchTimer;
+$('q').addEventListener('input', (e) => {
+  state.query = e.target.value; state.hl = state.query ? 0 : -1; renderChannels();
+  // Also ask Are.na (finds channels beyond the 100 most recent; Premium-only — failures are ignored).
+  clearTimeout(searchTimer);
+  const q = state.query.trim().toLowerCase();
+  if (q.length < 2 || state.found[q]) return;
+  searchTimer = setTimeout(async () => {
+    try { state.found[q] = await window.arena.searchChannels(q); } catch { state.found[q] = []; }
+    if (state.query.trim().toLowerCase() === q) renderChannels();
+  }, 300);
+});
+$('q').addEventListener('keydown', (e) => {
+  const { list, canCreate } = filtered();
+  const max = list.length + (canCreate ? 1 : 0) - 1;
+  if (e.key === 'ArrowDown') { e.preventDefault(); state.hl = Math.min(max, state.hl + 1); renderChannels(true); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); state.hl = Math.max(0, state.hl - 1); renderChannels(true); }
+  else if (e.key === 'Enter' && !e.metaKey) { e.preventDefault(); activate(state.hl < 0 ? 0 : state.hl); }
+});
+
+// ---------- connect ----------
+
+function updateCTA() {
+  const n = state.selected.size;
+  const m = state.view === 'media' ? state.media : [];
+  const imgs = m.filter((i) => i.kind === 'image').length, files = m.length - imgs;
+  const what = !m.length ? '' : files ? `${m.length} item${m.length > 1 ? 's' : ''} ` : `${imgs} image${imgs > 1 ? 's' : ''} `;
+  if (!state.busy) $('cta').textContent = `Connect ${what}to ${n} channel${n === 1 ? '' : 's'}`;
+  $('cta').disabled = state.busy || !n || !activeItems().length;
+}
+
+function flashCTA(text) {
+  state.busy = true; $('cta').disabled = true; $('cta').textContent = text;
+  setTimeout(() => { state.busy = false; updateCTA(); }, 2600);
+}
+
+async function connect() {
+  if ($('cta').disabled) return;
+  state.busy = true; updateCTA();
+  const src = activeItems();
+  const media = state.view === 'media';
+  $('cta').textContent = src.some((i) => i.path || i.dataURL) ? 'Uploading…' : 'Connecting…';
+  const title = (media ? $('mtitle') : $('title')).value.trim();
+  const description = (media ? $('mdesc') : $('desc')).value.trim();
+  const items = src.map(({ preview, auto, badge, ...it }) => ({
+    ...it, title: src.length === 1 ? (title || it.title || '') : (it.title || ''), description,
+  }));
+  const slugs = [...state.selected];
+  let res;
+  try {
+    res = await window.arena.save(items, slugs);
+  } catch (e) {
+    state.busy = false;
+    return flashCTA(`Couldn’t connect — ${cleanErr(e)}`);
+  }
+  res = res || {};
+  // where it went + what it was, for the notch confirmation
+  const known = [...state.channels, ...Object.values(state.found || {}).flat()];
+  const names = slugs.map((sl) => known.find((c) => c.slug === sl)?.title).filter(Boolean);
+  const first = src[0] || {};
+  const thumb = src.map((i) => i.preview || i.dataURL).find((u) => typeof u === 'string' && /^(data:image|https:)/.test(u)) || null;
+  const what = items.length > 1 ? `${items.length} blocks`
+    : items[0]?.title || (first.url ? host(first.url) : '') || (first.text || '').slice(0, 80) || first.name || '';
+  const where = names.length === 1 ? names[0] : `${slugs.length} channels`;
+  const style = await window.arena.done({ line1: `Connected to ${where}`, line2: what, thumb, open: res.open || null });
+  if (style !== 'notch') showDone(res);
+}
+
+// ---------- done: Open block / Close, auto-closing after a short countdown ----------
+const DONE_MS = 4000;
+let doneTimer, doneOpen = null;
+const inDone = () => !$('done').hidden;
+function showDone(res) {
+  if (editing) toggleEdit(false);
+  doneOpen = res.open || null;
+  const n = res.blocks || 1;
+  $('openblock').querySelector('span').textContent = n > 1 ? 'Open blocks' : 'Open block';
+  $('openblock').hidden = !doneOpen;
+  showView('done');
+  requestAnimationFrame(() => {
+    window.arena.compact(Math.ceil(parseFloat(getComputedStyle(document.body).paddingTop) + document.querySelector('header').offsetHeight + $('done').offsetHeight));
+    const bar = $('doneclose');
+    bar.classList.remove('run'); void bar.offsetWidth;
+    bar.style.setProperty('--t', `${DONE_MS}ms`); bar.classList.add('run');
+  });
+  clearTimeout(doneTimer);
+  doneTimer = setTimeout(() => window.arena.hide(), DONE_MS);
+}
+function leaveDone() {
+  clearTimeout(doneTimer);
+  $('doneclose').classList.remove('run');
+}
+function openDone() {
+  if (!doneOpen) return;
+  if (doneOpen.url) window.arena.openURL(doneOpen.url);
+  window.arena.hide();
+}
+$('openblock').onclick = openDone;
+$('doneclose').onclick = () => window.arena.hide();
+$('cta').onclick = connect;
+
+// ---------- sign in ----------
+
+function showView(v) {
+  $('signin').hidden = v !== 'signin';
+  $('connect').hidden = v !== 'connect';
+  $('done').hidden = v !== 'done';
+  $('htitle').textContent = v === 'signin' ? 'Sign in' : v === 'done' ? 'Done' : 'Connect';
+  document.body.classList.toggle('signing', v === 'signin');
+  if (v === 'connect') requestAnimationFrame(() => setView(state.view));
+}
+
+function showSignin() {
+  showView('signin');
+  $('autherr').textContent = '';
+  document.activeElement?.blur();   // nothing pre-selected
+}
+
+async function afterSignIn() {
+  $('autherr').textContent = '';
+  state.auth = await window.arena.authStatus();
+  state.channels = []; state.found = {};
+  showView('connect');
+  await loadChannels();
+  renderSource();
+  $('q').focus();
+}
+
+$('signup').onclick = () => window.arena.openURL('https://www.are.na/sign_up');
+
+$('oauth').onclick = async () => {
+  if (!state.auth?.oauth) { $('autherr').textContent = 'No OAuth client ID configured'; return; }
+  $('oauth').disabled = true; $('oauth').textContent = 'Waiting for browser…'; $('autherr').textContent = '';
+  try { await window.arena.signInWithOAuth(); await afterSignIn(); }
+  catch (e) { $('autherr').textContent = cleanErr(e); }
+  finally { $('oauth').disabled = false; $('oauth').textContent = 'Sign in with Are.na'; }
+};
+
+window.arena.onAuthChanged(async (p) => {
+  state.auth = await window.arena.authStatus();
+  state.channels = []; state.found = {}; state.selected.clear();
+  if (p.signin || !state.auth.signedIn) showSignin();
+  else { showView('connect'); loadChannels(); }
+});
+
+// ---------- lifecycle ----------
+
+async function reset() {
+  state.items = []; state.media = []; state.mode = 'link'; state.tab = null; state.selected.clear();
+  $('mdesc').value = ''; $('mtitle').value = ''; toggleEdit(false, 'media');
+  setComposer('dz', false); setComposer('bar', false);
+  state.query = ''; state.hl = -1; state.busy = false;
+  $('q').value = ''; $('title').value = ''; $('desc').value = '';
+  toggleEdit(false, 'link');
+  renderSource();
+  state.auth = await window.arena.authStatus();
+  if (!state.auth.signedIn) return showSignin();
+  showView('connect');
+  setView(state.view);
+  await loadChannels();
+}
+
+const inSignin = () => !$('signin').hidden;
+
+// ---------- button labels (used only by the drop square's in-place label) ----------
+const TIPS = {
+  '#more':                       ['More', 'Capture tools, settings, sign out', ''],
+  '#close':                      ['Close', '', 'Esc'],
+  '#m-link':                     ['Current page', 'Use the tab open in your browser', '⌘⇧1'],
+  '#m-window, #mm-window, .dz[data-act="window"]': ['Capture a window', 'Click any window to screenshot it', '⌘⇧E'],
+  '#m-region, #mm-region':       ['Capture a region', 'Drag to screenshot part of the screen', '⌘⇧A'],
+  '.dz[data-act="region"]':      ['Capture a region', 'Drag to screenshot part of the screen', '⌘⇧A'],
+  '#m-record, #mm-record, .dz[data-act="record"]': ['Record the screen', 'Drag the area to record, then press Stop', '⌘⇧R'],
+  '#mm-paste, .dz[data-act="paste"]': ['Paste text', 'Add copied text as its own block', '⌘V'],
+  '#mm-pick, .dz[data-act="pick"]':   ['Choose files', 'Pick images or files from your Mac', '⌘⇧N'],
+  '#edit, #medit':               ['Edit', 'Add a title and description', '⌘⇧E'],
+};
+for (const [sel, t] of Object.entries(TIPS)) document.querySelectorAll(sel).forEach((el) => { el.dataset.tip = t.join('|'); });
+
+let tipFor = null;
+function hideTip() { tipFor = null; setDzLabel(null); }
+// drop square: crossfade the hovered button's explanation into the label above the icons
+let dzSwap;
+function setDzLabel(el) {
+  const label = $('dzlabel');
+  clearTimeout(dzSwap);
+  if (!el) return label.classList.remove('show');
+  const [name, desc = '', key = ''] = el.dataset.tip.split('|');
+  const write = () => {
+    label.querySelector('b').textContent = name;
+    label.querySelector('span').textContent = [desc, key].filter(Boolean).join(' · ');
+    label.classList.add('show');
+  };
+  if (label.classList.contains('show')) { label.classList.remove('show'); dzSwap = setTimeout(write, 240); }
+  else write();
+}
+
+document.addEventListener('mouseover', (e) => {
+  const el = e.target.closest('#dropzone [data-tip]');
+  if (el === tipFor) return;
+  tipFor = el;
+  setDzLabel(el);
+});
+document.addEventListener('mousedown', hideTip, true);
+document.addEventListener('mouseleave', hideTip);
+window.addEventListener('blur', hideTip);
+
+// Size the panel so the channel list shows whole rows only: the last visible row keeps its
+// 10px margin and then the Connect button — never a row sliced in half (like the web clipper).
+const ROW = 39 + 10;      // row height + gap
+const LIST_PAD_TOP = 11;
+const MIN_ROWS = 3;
+let baseH = 526;          // panel height before snapping; becomes your height if you resize by hand
+let expectH = null;       // height we last asked for, to tell our resizes from yours
+let snapTimer;
+function snapToRows() {
+  clearTimeout(snapTimer);
+  snapTimer = setTimeout(() => {
+    const list = $('list');
+    if (inSignin() || !list.offsetHeight) return;
+    const cur = window.innerHeight;
+    if (expectH !== null && Math.abs(cur - expectH) > 1) baseH = cur;   // user resized the panel
+    // always snap from the base height, so switching views can't make the panel creep
+    const atBase = list.clientHeight + (baseH - cur) - LIST_PAD_TOP;
+    const rows = Math.floor(atBase / ROW), slack = atBase - rows * ROW;
+    // trim to the last whole row, but always show at least the top three channels
+    const target = rows >= MIN_ROWS ? baseH - slack : baseH + (MIN_ROWS * ROW - atBase);
+    expectH = target;
+    if (Math.abs(target - cur) >= 1) window.arena.resizeBy(target - cur);
+  }, 120);
+}
+new ResizeObserver(snapToRows).observe($('list'));
+
+window.addEventListener('keydown', (e) => {
+  // every shortcut is ⌘⇧ + key; match the physical key (e.code), since Shift changes e.key ('1' → '!')
+  const cs = e.metaKey && e.shiftKey;
+  const k = cs ? e.code.replace(/^(Key|Digit)/, '').toLowerCase() : '';
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    if (inDone()) window.arena.hide();
+    else if (!inSignin() && editing) toggleEdit(false);
+    else if (!inSignin() && state.query) { state.query = ''; $('q').value = ''; state.hl = -1; renderChannels(); }
+    else window.arena.hide();
+  } else if (k === 'w' && (inDone() || inSignin())) { e.preventDefault(); window.arena.hide(); }
+  else if (inDone()) { if (k === 'o') { e.preventDefault(); openDone(); } }
+  else if (inSignin()) return;
+  else if (e.key === 'Tab' && editing) { /* normal field-to-field tabbing on the edit page */ }
+  else if (e.key === 'Tab' && (e.ctrlKey || !e.target.matches('#title, #desc, #mtitle, #mdesc, .tcomp'))) { e.preventDefault(); nextView(); $('q').focus(); }
+  else if (k === 'enter') { e.preventDefault(); connect(); }
+  else if (k === '1') { e.preventDefault(); setView('link'); useLink(); }
+  else if (k === 'w') { e.preventDefault(); screenshot('window'); }
+  // region capture is ⌘⇧A, the global shortcut (main.js); ⌘⇧3 belongs to macOS
+  else if (k === 'r') { e.preventDefault(); record(); }
+  else if (k === 'e') { e.preventDefault(); toggleEdit(); }
+  else if (k === 'o') { e.preventDefault(); $('filepick').click(); }
+});
+
+$('close').onclick = () => window.arena.hide();
+$('more').onclick = (e) => {
+  const r = e.currentTarget.getBoundingClientRect();
+  window.arena.menu(Math.round(r.left), Math.round(r.bottom + 4));
+};
+
+let ready = Promise.resolve();
+window.arena.onOpened(async (p) => {
+  if (document.documentElement.classList.contains('notch')) requestAnimationFrame(() => document.documentElement.classList.remove('shut'));
+  if (p.fresh && !p.keep) {
+    document.body.classList.remove('enter'); void document.body.offsetWidth; document.body.classList.add('enter');
+    await (ready = reset());
+  }
+  if (inSignin()) return;
+  if (p.shot) {
+    const stamp = new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+    addMedia([{ kind: 'image', dataURL: p.shot, preview: p.shot, title: `Screenshot ${stamp}` }]);
+  }
+  if (p.paths) addMedia(await Promise.all(p.paths.map(async (path) => ({
+    kind: isImagePath(path) ? 'image' : 'file', path, name: path.split('/').pop(), badge: badgeFor(path),
+    title: path.split('/').pop().replace(/\.[^.]+$/, ''), preview: await window.arena.preview(path) }))));
+  if (p.text) {
+    const it = textItem(p.text);
+    if (it?.kind === 'image') addMedia([it]); else if (it) { addItems([it]); setView('link'); }
+  }
+  $('q').focus();
+});
+window.arena.onSource(async (tab) => {
+  await ready;
+  state.tab = tab;
+  // Only fill from the browser if nothing was dropped/pasted/captured meanwhile.
+  if (state.mode === 'link' && !state.items.length && tab) setItems([{ kind: 'link', url: tab.url, title: tab.title, auto: true }], 'link');
+});
+window.arena.onClosed(() => { state.busy = false; leaveDone(); });
+window.arena.onCollapse?.(() => document.documentElement.classList.add('shut'));
+
+ready = reset();
+</script>
+</body>
+</html>

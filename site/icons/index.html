@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mac.are.na · App icon directions</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon.png" sizes="32x32">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>
+  /* Same system as the landing page: rounded panes, 6px apart, on paper. Arial. Follows light/dark. */
+  :root {
+    color-scheme: light dark;
+    --paper: #f5f5f4; --ink: #181d16; --muted: #8a8f87;
+    --pane: color-mix(in srgb, var(--ink) 1.5%, #fff);
+    --pane-edge: 0 0 0 1px color-mix(in oklab, var(--ink) 9%, transparent), 0 1px 3px #0000000d, 0 6px 16px -6px #0000001f;
+    --pill: #181d16; --pill-fg: #fff; --pill2: color-mix(in srgb, var(--ink) 7%, transparent);
+    --dot: color-mix(in srgb, var(--ink) 14%, transparent);
+    --radius: 14px; --gap: 6px; --inset: clamp(24px, 4.5vw, 65px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #10120f; --ink: #ececea; --muted: #737b6f;
+      --pane: color-mix(in srgb, var(--ink) 4%, var(--paper));
+      --pane-edge: 0 0 0 1px #ffffff17, 0 1px 3px #0000004d, 0 6px 16px -6px #00000080;
+      --pill: #ececea; --pill-fg: #10120f; --pill2: #ffffff14;
+      --dot: #ffffff1f;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: var(--paper); color: var(--ink); -webkit-font-smoothing: antialiased; }
+  body { font: 16px/1.4 Arial, Helvetica, sans-serif; padding: var(--gap); }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+
+  .grid { display: grid; gap: var(--gap); }
+  .pane { position: relative; background: var(--pane); border-radius: var(--radius); box-shadow: var(--pane-edge); overflow: hidden; }
+  .dots { background-image: radial-gradient(var(--dot) 1px, transparent 1.2px); background-size: 14px 14px; }
+  .say { font-size: clamp(19px, 1.7vw, 23px); line-height: 1.32; letter-spacing: -.01em; max-width: 30em; }
+  .say span { color: var(--muted); }
+
+  .top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 30px; height: 56px; padding: 0 calc(var(--inset) - var(--gap));
+         margin: calc(var(--gap) * -1) calc(var(--gap) * -1) 0; background: color-mix(in srgb, var(--paper) 86%, transparent);
+         -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  .top .name { display: flex; align-items: center; gap: 10px; margin-right: auto; font-size: 19px; }
+  .top .name img { width: 28px; height: 28px; }
+  .top a:not(.name):hover { color: var(--muted); }
+
+  .intro { padding: var(--inset); min-height: 260px; display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; }
+  .intro .meta { color: var(--muted); font-size: 13px; }
+
+  /* the eight directions */
+  .set { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 1100px) { .set { grid-template-columns: repeat(2, 1fr); } }
+  .tile { display: flex; flex-direction: column; text-align: left; cursor: pointer; transition: box-shadow .15s; }
+  .tile.sel { box-shadow: var(--pane-edge), 0 0 0 2px var(--ink); }
+  .tile .stage { display: grid; place-items: center; aspect-ratio: 1 / .86; }
+  .tile .stage svg { width: 62%; height: auto; display: block; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+  .tile:hover .stage svg { transform: translateY(-4px); }
+  .tile .text { padding: 0 26px 24px; display: flex; flex-direction: column; gap: 4px; }
+  .tile .no { font-size: 13px; color: var(--muted); }
+  .tile h3 { font-size: 19px; font-weight: normal; letter-spacing: -.01em; }
+  .tile p { font-size: 15px; color: var(--muted); line-height: 1.35; }
+
+  /* preview: the picked icon in a Dock, at real sizes, and the download */
+  .preview { grid-template-columns: 2.2fr 1fr; }
+  @media (max-width: 1100px) { .preview { grid-template-columns: 1fr; } }
+  .desk { min-height: 440px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding: 30px;
+          background: linear-gradient(160deg, #e9e7e1 0%, #d7d3cb 100%); }
+  @media (prefers-color-scheme: dark) { .desk { background: radial-gradient(120% 100% at 30% 0%, #3b3f37 0%, #171a15 70%); } }
+  .dock { display: flex; align-items: flex-end; gap: 6px; padding: 7px 8px; border-radius: 22px;
+          background: #ffffff59; box-shadow: inset 0 0 0 1px #ffffff80, 0 0 0 1px #0000001a, 0 20px 40px -18px #0000004d;
+          -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); }
+  @media (prefers-color-scheme: dark) { .dock { background: #1e1e1e80; box-shadow: inset 0 0 0 1px #ffffff1f, 0 0 0 1px #000, 0 20px 40px -18px #000; } }
+  .dock > div { width: 64px; height: 64px; position: relative; }
+  .dock svg { width: 100%; height: 100%; display: block; }
+  .dock .ghost { border-radius: 15px; margin: 6px; width: 52px; height: 52px; background: #0000001a; }
+  @media (prefers-color-scheme: dark) { .dock .ghost { background: #ffffff1a; } }
+  .dock .me::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; opacity: .6; }
+  .side { padding: 34px; display: flex; flex-direction: column; gap: 26px; }
+  .sizes { display: flex; align-items: flex-end; gap: 22px; }
+  .sizes figure { display: grid; gap: 8px; justify-items: center; }
+  .sizes svg { display: block; }
+  .sizes figcaption { font-size: 12px; color: var(--muted); }
+  .pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
+  .pill { display: inline-flex; align-items: center; height: 34px; padding: 0 16px; border-radius: 999px; background: var(--pill2); font-size: 15px; font-weight: bold; }
+  .pill.on { background: var(--pill); color: var(--pill-fg); }
+  .pill:hover { filter: brightness(1.12); }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <a class="name" href="../"><img src="../icon.png" alt="">mac.are.na</a>
+  <a href="../#how">How it works</a>
+  <a href="../#download">Download</a>
+</header>
+
+<main class="grid">
+  <div class="pane intro">
+    <p class="say">App icon directions. <span>Forty-five ways to put the Are.na mark into a Mac app icon, all on Apple’s 1024 grid with the same mark. Pick one to see it in the Dock and at small sizes.</span></p>
+    <p class="meta">Drawn live as SVG from the mark in logo.js · 824pt body · superellipse corners</p>
+  </div>
+
+  <div class="grid set" id="set"></div>
+
+  <div class="pane intro" id="mac">
+    <p class="say">Mac motifs. <span>Eight more that say “this lives on your Mac”: a window, a key, the menu bar, a folder, a shortcut, a desktop computer, a drive and the pointer, each carrying the mark.</span></p>
+    <p class="meta">Same mark, same 1024 grid · no Apple marks, only the shapes of the desktop</p>
+  </div>
+
+  <div class="grid set" id="set2"></div>
+
+  <div class="pane intro" id="halves">
+    <p class="say">Two halves. <span>What makes the Finder icon work, done with the Are.na mark: two tones meeting down the middle, you on one side and the machine on the other, and a face that’s glad to see you.</span></p>
+    <p class="meta">Our own split and our own face · no Finder profile, no Finder blue</p>
+  </div>
+
+  <div class="grid set" id="set3"></div>
+
+  <div class="pane intro" id="puffy">
+    <p class="say">Puffy. <span>As Mac as it gets: a saturated sunset body, the mark blown up into one soft, lit, glossy object, and a little character in it. Borrowed from the finish of the Rex icon, not its creature.</span></p>
+    <p class="meta">SVG lighting: blurred alpha → specular light → clipped back to the shape</p>
+  </div>
+
+  <div class="grid set" id="set4"></div>
+
+  <div class="pane intro" id="folder">
+    <p class="say">Folder, as an app icon. <span>Direction 12 set on a proper body, four ways: on paper, on ink, on the sunset, and filling the whole square.</span></p>
+  </div>
+
+  <div class="grid set" id="set5"></div>
+
+  <div class="pane intro" id="folder-bw">
+    <p class="say">Folder, black and white. <span>The same row in nothing but black, white and the greys between them, like Are.na itself.</span></p>
+  </div>
+
+  <div class="grid set" id="set6"></div>
+
+  <div class="pane intro" id="backlit">
+    <p class="say">Backlit. <span>The mark lit from behind like the logo on a laptop lid: brightest in the middle, falling off toward the points, with a soft bloom spilling onto the body around it.</span></p>
+  </div>
+
+  <div class="grid set" id="set7"></div>
+
+  <div class="pane intro" id="colours">
+    <p class="say">Mac colours. <span>The folder and the mark in the colours a Mac already uses: the sky blue of a desktop folder, system blue, and the purple, pink, orange and green accents.</span></p>
+  </div>
+
+  <div class="grid set" id="set8"></div>
+
+  <div class="grid preview">
+    <div class="pane desk"><div class="dock" id="dock"></div></div>
+    <div class="pane side">
+      <p class="say" id="pickName"></p>
+      <div class="sizes" id="sizes"></div>
+      <div class="pills">
+        <button class="pill on" id="png">Download PNG 1024</button>
+        <button class="pill" id="svg">SVG</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ---------- geometry ----------
+const MARK = 'M148.93 62.356l-20.847-16.384c-1.276-1-1.276-2.642 0-3.645l20.848-16.38c1.28-1.002 1.815-2.695 1.19-3.76-.626-1.062-2.374-1.44-3.88-.84l-24.79 9.874c-1.507.606-2.927-.22-3.153-1.83L114.57 2.926C114.34 1.317 113.13 0 111.877 0c-1.247 0-2.456 1.317-2.68 2.925l-3.73 26.467c-.228 1.61-1.646 2.434-3.155 1.83l-24.38-9.71c-1.512-.602-3.975-.602-5.483 0l-24.384 9.71c-1.508.604-2.928-.22-3.154-1.83L41.186 2.925C40.956 1.317 39.748 0 38.5 0c-1.252 0-2.463 1.317-2.688 2.925l-3.73 26.467c-.226 1.61-1.645 2.434-3.153 1.83L4.14 21.35c-1.507-.603-3.252-.223-3.878.838-.625 1.066-.092 2.76 1.184 3.76l20.85 16.38c1.277 1.003 1.277 2.645 0 3.646L1.446 62.356C.166 63.358-.364 65.152.26 66.34c.627 1.19 2.372 1.668 3.877 1.064l24.567-9.866c1.51-.603 2.914.218 3.125 1.828l3.544 26.696c.214 1.607 1.618 2.923 3.12 2.923 1.5 0 2.905-1.315 3.12-2.923l3.55-26.696c.21-1.61 1.62-2.43 3.122-1.828l24.164 9.698c1.506.606 3.97.606 5.477 0l24.16-9.698c1.504-.603 2.91.218 3.125 1.828l3.55 26.696c.212 1.607 1.617 2.923 3.115 2.923 1.502 0 2.907-1.315 3.12-2.923l3.55-26.696c.216-1.61 1.62-2.43 3.124-1.828l24.57 9.866c1.5.604 3.25.125 3.876-1.063.627-1.186.094-2.98-1.185-3.982zM95.89 46.18L77.53 60.315c-1.285.99-3.393.99-4.674 0L54.49 46.18c-1.284-.99-1.294-2.62-.02-3.625l18.4-14.493c1.274-1.005 3.363-1.005 4.638 0l18.4 14.493c1.277 1.004 1.267 2.634-.02 3.626z';
+const MW = 150.4, MH = 89;
+
+// superellipse (n = 5, as in icon.js) centred at cx,cy with half-size a
+function squircle(a = 412, cx = 512, cy = 512, n = 5) {
+  const pts = [];
+  for (let i = 0; i < 160; i++) {
+    const t = (i / 160) * 2 * Math.PI, c = Math.cos(t), s = Math.sin(t);
+    pts.push(`${(cx + a * Math.sign(c) * Math.abs(c) ** (2 / n)).toFixed(1)} ${(cy + a * Math.sign(s) * Math.abs(s) ** (2 / n)).toFixed(1)}`);
+  }
+  return 'M' + pts.join('L') + 'Z';
+}
+const BODY = squircle();
+
+// the mark, `w` wide, centred on cx,cy
+function mark(w, cx = 512, cy = 512, attrs = 'fill="#000"') {
+  const k = w / MW;
+  return `<path fill-rule="evenodd" transform="translate(${(cx - w / 2).toFixed(1)} ${(cy - MH * k / 2).toFixed(1)}) scale(${k.toFixed(4)})" d="${MARK}" ${attrs}/>`;
+}
+
+let uid = 0;
+// every icon: a 1024 canvas, defs, a soft drop shadow under the body, then its layers
+function icon(fn) {
+  const id = 'i' + (uid++);
+  const inner = fn(id);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <filter id="${id}sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000" flood-opacity=".28"/></filter>
+    <clipPath id="${id}clip"><path d="${BODY}"/></clipPath>
+    ${inner.defs || ''}
+  </defs>
+  ${inner.noBody ? '' : `<path d="${BODY}" filter="url(#${id}sh)" fill="#000" fill-opacity=".001"/>`}
+  ${inner.body}
+</svg>`;
+}
+
+// ---------- the eight directions ----------
+const ICONS = [
+  {
+    name: 'Classic', note: 'The previous app icon, tuned: a paper-white body, a slightly lighter mark and a hairline edge.',
+    svg: () => icon(id => ({
+      defs: `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ecebe8"/></linearGradient>`,
+      body: `<path d="${BODY}" fill="url(#${id}g)" filter="url(#${id}sh)"/>
+             <path d="${BODY}" fill="none" stroke="#000" stroke-opacity=".08" stroke-width="2"/>
+             ${mark(540, 512, 516, 'fill="#1a1a1a"')}`,
+    })),
+  },
+  {
+    name: 'Ink', note: 'Black body, white mark, a thin lit edge along the top. Sits with the pro tools in a Dock.',
+    svg: () => icon(id => ({
+      defs: `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34372f"/><stop offset=".5" stop-color="#181a16"/><stop offset="1" stop-color="#0b0c0a"/></linearGradient>
+             <linearGradient id="${id}e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".25" stop-color="#fff" stop-opacity="0"/></linearGradient>
+             <linearGradient id="${id}m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d9d9d4"/></linearGradient>`,
+      body: `<path d="${BODY}" fill="url(#${id}g)" filter="url(#${id}sh)"/>
+             <path d="${squircle(409)}" fill="none" stroke="url(#${id}e)" stroke-width="5"/>
+             ${mark(540, 512, 516, `fill="url(#${id}m)"`)}`,
+    })),
+  },
+  {
+    name: 'Glass', note: 'A frosted mark floating over a soft, cool body, casting a coloured shadow. Newest-macOS in spirit.',
+    svg: () => icon(id => ({
+      defs: `<linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3f5f8"/><stop offset="1" stop-color="#aebdd2"/></linearGradient>
+             <linearGradient id="${id}m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity=".55"/></linearGradient>
+             <filter id="${id}b" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="22"/></filter>
+             <radialGradient id="${id}s" cx=".3" cy=".1" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>`,
+      body: `<path d="${BODY}" fill="url(#${id}g)" filter="url(#${id}sh)"/>
+             <g clip-path="url(#${id}clip)">
+               <ellipse cx="380" cy="200" rx="420" ry="240" fill="url(#${id}s)"/>
+               <g filter="url(#${id}b)" opacity=".8">${mark(560, 520, 566, 'fill="#34507a"')}</g>
+             </g>
+             ${mark(560, 512, 512, `fill="url(#${id}m)" stroke="#fff" stroke-width="1.4" stroke-opacity=".95"`)}
+             <path d="${BODY}" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="3"/>`,
+    })),
+  },
+  {
+    name: 'Document', note: 'The mark printed on a page with a folded corner, like a Mac document icon. A block, saved.',
+    svg: () => icon(id => {
+      const L = 232, T = 112, R = 792, B = 912, F = 150;   // page edges and fold
+      const page = `M${L + 24} ${T}H${R - F}L${R} ${T + F}V${B - 24}Q${R} ${B} ${R - 24} ${B}H${L + 24}Q${L} ${B} ${L} ${B - 24}V${T + 24}Q${L} ${T} ${L + 24} ${T}Z`;
+      return {
+        noBody: true,
+        defs: `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#f1f0ed"/></linearGradient>
+               <linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d8d6d0"/></linearGradient>`,
+        body: `<path d="${page}" fill="url(#${id}g)" filter="url(#${id}sh)"/>
+               <path d="${page}" fill="none" stroke="#000" stroke-opacity=".1" stroke-width="2"/>
+               <path d="M${R - F} ${T}V${T + F - 18}Q${R - F} ${T + F} ${R - F + 18} ${T + F}H${R}Z" fill="url(#${id}f)" stroke="#000" stroke-opacity=".1" stroke-width="2" stroke-linejoin="round"/>
+               ${mark(400, 512, 560, 'fill="#1a1a1a"')}
+               <rect x="${L + 70}" y="${B - 150}" width="200" height="14" rx="7" fill="#000" fill-opacity=".1"/>
+               <rect x="${L + 70}" y="${B - 120}" width="130" height="14" rx="7" fill="#000" fill-opacity=".07"/>`,
+      };
+    }),
+  },
+  {
+    name: 'Notch', note: 'The mark lives in a notch hanging from the top edge, the way the app greets you on a MacBook.',
+    svg: () => icon(id => ({
+      defs: `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eeece6"/><stop offset="1" stop-color="#d3cfc6"/></linearGradient>`,
+      body: `<path d="${BODY}" fill="url(#${id}g)" filter="url(#${id}sh)"/>
+             <g clip-path="url(#${id}clip)">
+               <path d="M210 80H814V268Q814 340 742 340H282Q210 340 210 268Z" fill="#0d0d0c"/>
+             </g>
+             ${mark(300, 512, 226, 'fill="#fff"')}
+             <rect x="352" y="470" width="320" height="22" rx="11" fill="#000" fill-opacity=".1"/>
+             <rect x="352" y="520" width="220" height="22" rx="11" fill="#000" fill-opacity=".07"/>`,
+    })),
+  },
+  {
+    name: 'Blocks', note: 'Three grey blocks stacked like a channel, the top one carrying the mark.',
+    svg: () => icon(id => {
+      const card = (rot, fill, extra = '') => `<g transform="rotate(${rot} 512 540)"><rect x="262" y="320" width="500" height="430" rx="34" fill="${fill}" filter="url(#${id}c)"/>${extra}</g>`;
+      return {
+        defs: `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2e28"/><stop offset="1" stop-color="#121410"/></linearGradient>
+               <filter id="${id}c" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity=".35"/></filter>`,
+        body: `<path d="${BODY}" fill="url(#${id}g)" filter="url(#${id}sh)"/>
+               ${card(-10, '#8c8f88')}
+               ${card(5, '#c4c5c0')}
+               ${card(-1, '#f6f6f4', mark(330, 512, 535, 'fill="#181d16"'))}`,
+      };
+    }),
+  },
+  {
+    name: 'Aluminium', note: 'Brushed graphite with the mark pressed into it, like a feature cut into a MacBook lid.',
+    svg: () => icon(id => ({
+      defs: `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9eaeb"/><stop offset=".55" stop-color="#cfd1d3"/><stop offset="1" stop-color="#b5b8bb"/></linearGradient>
+             <pattern id="${id}p" width="1024" height="4" patternUnits="userSpaceOnUse"><rect width="1024" height="1" fill="#fff" fill-opacity=".22"/><rect y="2" width="1024" height="1" fill="#000" fill-opacity=".035"/></pattern>
+             <linearGradient id="${id}m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a8d90"/><stop offset="1" stop-color="#a7aaad"/></linearGradient>`,
+      body: `<path d="${BODY}" fill="url(#${id}g)" filter="url(#${id}sh)"/>
+             <path d="${BODY}" fill="url(#${id}p)"/>
+             ${mark(540, 512, 519, 'fill="#fff" fill-opacity=".85"')}
+             ${mark(540, 512, 513, 'fill="#55585b"')}
+             ${mark(540, 512, 516, `fill="url(#${id}m)"`)}
+             <path d="${squircle(409)}" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="4"/>`,
+    })),
+  },
+  {
+    name: 'Capture', note: 'Crop corners and a size tag around the mark: ⇧⌘A, drawn as an icon.',
+    svg: () => icon(id => {
+      const c = (x, y, dx, dy) => `<path d="M${x} ${y + dy * 92}V${y}H${x + dx * 92}" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>`;
+      return {
+        defs: `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3029"/><stop offset="1" stop-color="#121410"/></linearGradient>`,
+        body: `<path d="${BODY}" fill="url(#${id}g)" filter="url(#${id}sh)"/>
+               ${c(232, 300, 1, 1)}${c(792, 300, -1, 1)}${c(232, 724, 1, -1)}${c(792, 724, -1, -1)}
+               ${mark(430, 512, 512, 'fill="#fff"')}
+               <rect x="604" y="760" width="196" height="64" rx="14" fill="#fff"/>
+               <text x="702" y="803" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="34" fill="#121410">402×466</text>`,
+      };
+    }),
+  },
+  // ---------- Mac motifs ----------
+  {
+    name: 'Window', mac: true, note: 'A small window, three dots in its title bar, the mark inside. An app, not a website.',
+    svg: () => icon(id => ({
+      defs: `<linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9fb4cf"/><stop offset="1" stop-color="#4b5f80"/></linearGradient>
+             <filter id="${id}w" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#0d1a2e" flood-opacity=".45"/></filter>`,
+      body: `<path d="${BODY}" fill="url(#${id}g)" filter="url(#${id}sh)"/>
+             <rect x="182" y="240" width="660" height="560" rx="44" fill="#fff" filter="url(#${id}w)"/>
+             <path d="M182 336V284Q182 240 226 240H798Q842 240 842 284V336Z" fill="#f1f1ef"/>
+             <rect x="182" y="335" width="660" height="2" fill="#000" fill-opacity=".1"/>
+             <circle cx="236" cy="288" r="17" fill="#ff5f57"/><circle cx="286" cy="288" r="17" fill="#febc2e"/><circle cx="336" cy="288" r="17" fill="#28c840"/>
+             ${mark(390, 512, 566, 'fill="#1a1a1a"')}`,
+    })),
+  },
+  {
+    name: 'Key', mac: true, note: 'A keycap with the mark printed on it and ⌘ in the corner. Always one keystroke away.',
+    svg: () => icon(id => ({
+      defs: `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9d9d5"/><stop offset="1" stop-color="#a9a9a4"/></linearGradient>
+             <linearGradient id="${id}t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#efefec"/></linearGradient>
+             <filter id="${id}k" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="10" stdDeviation="8" flood-color="#000" flood-opacity=".22"/></filter>`,
+      body: `<path d="${BODY}" fill="url(#${id}g)" filter="url(#${id}sh)"/>
+             <path d="${squircle(350, 512, 490)}" fill="url(#${id}t)" filter="url(#${id}k)"/>
+             <text x="226" y="262" font-family="Arial, Helvetica, sans-serif" font-size="78" fill="#8b8b86">⌘</text>
+             ${mark(400, 512, 500, 'fill="#1a1a1a"')}`,
+    })),
+  },
+  {
+    name: 'Menu bar', mac: true, note: 'The mark sits in the menu bar, highlighted, with its panel open underneath.',
+    svg: () => icon(id => ({
+      defs: `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e7c9a9"/><stop offset=".6" stop-color="#b98f86"/><stop offset="1" stop-color="#6f6a86"/></linearGradient>
+             <filter id="${id}p" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#2a1d1d" flood-opacity=".4"/></filter>`,
+      body: `<path d="${BODY}" fill="url(#${id}g)" filter="url(#${id}sh)"/>
+             <g clip-path="url(#${id}clip)">
+               <rect x="0" y="100" width="1024" height="96" fill="#fff" fill-opacity=".72"/>
+               <rect x="170" y="138" width="70" height="20" rx="10" fill="#000" fill-opacity=".55"/>
+               <rect x="262" y="138" width="54" height="20" rx="10" fill="#000" fill-opacity=".3"/>
+               <rect x="338" y="138" width="62" height="20" rx="10" fill="#000" fill-opacity=".3"/>
+               <rect x="560" y="114" width="128" height="68" rx="16" fill="#000" fill-opacity=".14"/>
+               <rect x="722" y="138" width="110" height="20" rx="10" fill="#000" fill-opacity=".45"/>
+             </g>
+             ${mark(84, 624, 148, 'fill="#111"')}
+             <rect x="420" y="214" width="408" height="520" rx="30" fill="#fff" filter="url(#${id}p)"/>
+             ${mark(230, 624, 340, 'fill="#1a1a1a"')}
+             <rect x="452" y="452" width="344" height="58" rx="10" fill="#f0f0ee"/>
+             <rect x="452" y="452" width="344" height="58" rx="10" fill="none" stroke="#1a1a1a" stroke-width="3"/>
+             <rect x="452" y="526" width="344" height="58" rx="10" fill="#f0f0ee"/>
+             <rect x="452" y="642" width="344" height="58" rx="10" fill="#1a1a1a"/>`,
+    })),
+  },
+  {
+    name: 'Folder', mac: true, note: 'A desktop folder with the mark pressed into its front. Your things, kept on your machine.',
+    svg: () => icon(id => {
+      const back = 'M150 250Q150 206 194 206H396Q420 206 434 224L466 266H830Q874 266 874 310V780Q874 824 830 824H194Q150 824 150 780Z';
+      const front = 'M150 372Q150 332 190 332H834Q874 332 874 372V780Q874 824 830 824H194Q150 824 150 780Z';
+      return {
+        noBody: true,
+        defs: `<linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1f2ee"/><stop offset="1" stop-color="#d2d4ce"/></linearGradient>`,
+        body: `<path d="${back}" fill="#a8aca3" filter="url(#${id}sh)"/>
+               <rect x="190" y="300" width="644" height="80" rx="18" fill="#fff" fill-opacity=".9"/>
+               <path d="${front}" fill="url(#${id}f)"/>
+               <path d="M190 334H834" stroke="#fff" stroke-width="4"/>
+               ${mark(380, 512, 602, 'fill="#fff"')}
+               ${mark(380, 512, 596, 'fill="#7c8077"')}`,
+      };
+    }),
+  },
+  {
+    name: 'Shortcut', mac: true, note: '⇧ ⌘ and the mark, as three keys in a row: the shortcut is the icon.',
+    svg: () => icon(id => {
+      const key = (x, inner) => `<rect x="${x}" y="404" width="196" height="206" rx="36" fill="#9c9c97"/>
+        <rect x="${x}" y="398" width="196" height="186" rx="34" fill="url(#${id}t)"/>${inner}`;
+      const label = (x, t) => `<text x="${x + 98}" y="526" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="96" fill="#2a2a28">${t}</text>`;
+      return {
+        defs: `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d302a"/><stop offset="1" stop-color="#111310"/></linearGradient>
+               <linearGradient id="${id}t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e9e9e6"/></linearGradient>`,
+        body: `<path d="${BODY}" fill="url(#${id}g)" filter="url(#${id}sh)"/>
+               ${key(174, label(174, '⇧'))}${key(414, label(414, '⌘'))}${key(654, mark(150, 752, 491, 'fill="#1a1a1a"'))}`,
+      };
+    }),
+  },
+  {
+    name: 'Desktop', mac: true, note: 'A boxy, friendly desktop computer with the mark on its screen. Personal computing, the old way.',
+    svg: () => icon(id => ({
+      noBody: true,
+      defs: `<linearGradient id="${id}c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3efe4"/><stop offset="1" stop-color="#d9d2c1"/></linearGradient>
+             <radialGradient id="${id}s" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#2b3a2d"/><stop offset="1" stop-color="#121611"/></radialGradient>`,
+      body: `<rect x="262" y="878" width="500" height="40" rx="12" fill="#c4bcaa"/>
+             <rect x="252" y="120" width="520" height="780" rx="48" fill="url(#${id}c)" filter="url(#${id}sh)"/>
+             <rect x="304" y="182" width="416" height="350" rx="30" fill="#c9c1ae"/>
+             <rect x="322" y="198" width="380" height="316" rx="22" fill="url(#${id}s)"/>
+             ${mark(250, 512, 356, 'fill="#e8f2e4"')}
+             <rect x="304" y="664" width="140" height="16" rx="8" fill="#c4bcaa"/>
+             <rect x="560" y="728" width="160" height="22" rx="11" fill="#8f8775"/>`,
+    })),
+  },
+  {
+    name: 'Drive', mac: true, note: 'A local drive with the mark stamped on its face and the light on. Saved here first.',
+    svg: () => icon(id => ({
+      noBody: true,
+      defs: `<linearGradient id="${id}d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfbfa"/><stop offset="1" stop-color="#cfd0cd"/></linearGradient>
+             <radialGradient id="${id}l" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#7dff9b"/><stop offset="1" stop-color="#28c840" stop-opacity="0"/></radialGradient>`,
+      body: `<rect x="132" y="318" width="760" height="420" rx="64" fill="url(#${id}d)" filter="url(#${id}sh)"/>
+             <rect x="132" y="318" width="760" height="420" rx="64" fill="none" stroke="#000" stroke-opacity=".08" stroke-width="2"/>
+             <path d="M132 622H892V674Q892 738 828 738H196Q132 738 132 674Z" fill="#b9bab6"/>
+             <rect x="132" y="620" width="760" height="3" fill="#fff" fill-opacity=".7"/>
+             ${mark(300, 512, 470, 'fill="#fff"')}
+             ${mark(300, 512, 465, 'fill="#5f615d"')}
+             <circle cx="806" cy="680" r="36" fill="url(#${id}l)"/><circle cx="806" cy="680" r="11" fill="#2fd158"/>`,
+    })),
+  },
+  {
+    name: 'Pointer', mac: true, note: 'The arrow pointer dragging the mark in, with a green “+” badge: drop anything on it.',
+    svg: () => icon(id => ({
+      defs: `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ecebe8"/></linearGradient>`,
+      body: `<path d="${BODY}" fill="url(#${id}g)" filter="url(#${id}sh)"/>
+             <path d="${BODY}" fill="none" stroke="#000" stroke-opacity=".08" stroke-width="2"/>
+             ${mark(470, 470, 440, 'fill="#1a1a1a"')}
+             <g transform="translate(560 470) scale(1.05)">
+               <path d="M0 0V300L70 236L116 340L166 318L121 216H214Z" fill="#000" stroke="#fff" stroke-width="22" stroke-linejoin="round" paint-order="stroke"/>
+             </g>
+             <circle cx="790" cy="790" r="62" fill="#28c840" stroke="#fff" stroke-width="12"/>
+             <path d="M790 758V822M758 790H822" stroke="#fff" stroke-width="16" stroke-linecap="round"/>`,
+    })),
+  },
+  // ---------- two halves ----------
+  {
+    name: 'Split', group: 3, note: 'Paper on the left, ink on the right, the mark crossing both and flipping colour where they meet.',
+    svg: () => icon(id => ({
+      defs: `<clipPath id="${id}L"><rect x="0" y="0" width="512" height="1024"/></clipPath>
+             <clipPath id="${id}R"><rect x="512" y="0" width="512" height="1024"/></clipPath>
+             <linearGradient id="${id}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ebeae6"/></linearGradient>
+             <linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e312b"/><stop offset="1" stop-color="#101210"/></linearGradient>`,
+      body: `<path d="${BODY}" fill="url(#${id}a)" filter="url(#${id}sh)"/>
+             <g clip-path="url(#${id}R)"><path d="${BODY}" fill="url(#${id}b)"/></g>
+             <g clip-path="url(#${id}L)">${mark(560, 512, 516, 'fill="#151713"')}</g>
+             <g clip-path="url(#${id}R)">${mark(560, 512, 516, 'fill="#fff"')}</g>
+             <path d="${BODY}" fill="none" stroke="#000" stroke-opacity=".1" stroke-width="2"/>`,
+    })),
+  },
+  {
+    name: 'Lean', group: 3, note: 'The same two halves on a slant, so the icon tilts forward like it’s reaching for what you saw.',
+    svg: () => icon(id => {
+      const cut = 'M600 0L424 1024H1024V0Z';   // the dark side, a 10° lean
+      return {
+        defs: `<clipPath id="${id}R"><path d="${cut}"/></clipPath>
+               <clipPath id="${id}L"><path d="M0 0H600L424 1024H0Z"/></clipPath>
+               <linearGradient id="${id}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4efe2"/><stop offset="1" stop-color="#e2dac6"/></linearGradient>
+               <linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4a32"/><stop offset="1" stop-color="#1b2418"/></linearGradient>`,
+        body: `<path d="${BODY}" fill="url(#${id}a)" filter="url(#${id}sh)"/>
+               <g clip-path="url(#${id}clip)"><path d="${cut}" fill="url(#${id}b)"/><path d="M600 0L424 1024" stroke="#fff" stroke-opacity=".35" stroke-width="4"/></g>
+               <g clip-path="url(#${id}L)">${mark(560, 512, 516, 'fill="#1b2418"')}</g>
+               <g clip-path="url(#${id}R)">${mark(560, 512, 516, 'fill="#f4efe2"')}</g>`,
+      };
+    }),
+  },
+  {
+    name: 'Grin', group: 3, note: 'The two stars become eyes and a smile hangs under them. The friendliest one here.',
+    svg: () => icon(id => ({
+      defs: `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd84a"/><stop offset="1" stop-color="#f2a81d"/></linearGradient>
+             <linearGradient id="${id}e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/></linearGradient>`,
+      body: `<path d="${BODY}" fill="url(#${id}g)" filter="url(#${id}sh)"/>
+             <path d="${squircle(408)}" fill="none" stroke="url(#${id}e)" stroke-width="6"/>
+             ${mark(520, 512, 420, 'fill="#1f1a10"')}
+             <path d="M330 640Q512 790 694 640" fill="none" stroke="#1f1a10" stroke-width="34" stroke-linecap="round"/>`,
+    })),
+  },
+  // ---------- puffy ----------
+  {
+    name: 'Sunset', group: 4, note: 'Orange into pink into violet, and the mark inflated into a soft, lit white object.',
+    svg: () => icon(id => puffy(id, { stops: SUNSET })),
+  },
+  {
+    name: 'Looking', group: 4, note: 'Same, but the hole in the middle of the mark becomes an eye. The mark looks back at you.',
+    svg: () => icon(id => puffy(id, { stops: SUNSET, eye: true })),
+  },
+  {
+    name: 'Puffy window', group: 4, note: 'A glossy window with its three dots, the mark cut through it so the sunset shows.',
+    svg: () => icon(id => {
+      const win = `M212 262Q212 222 252 222H772Q812 222 812 262V762Q812 802 772 802H252Q212 802 212 762Z`;
+      return {
+        defs: bodyDefs(id, SUNSET) + puffFilter(id, 7) +
+              `<mask id="${id}k"><path d="${win}" fill="#fff"/>${mark(440, 512, 545, 'fill="#000"')}</mask>
+               <linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#f4e6f6"/></linearGradient>`,
+        body: bodyLayers(id) +
+              `<g filter="url(#${id}ds)"><g filter="url(#${id}pf)" mask="url(#${id}k)"><path d="${win}" fill="url(#${id}w)"/></g></g>
+               <circle cx="272" cy="280" r="20" fill="#ff5f57"/><circle cx="328" cy="280" r="20" fill="#febc2e"/><circle cx="384" cy="280" r="20" fill="#28c840"/>`,
+      };
+    }),
+  },
+  {
+    name: 'Night', group: 4, note: 'After dark: indigo into magenta, the puffy mark lit warm from above, an eye half open.',
+    svg: () => icon(id => puffy(id, { stops: NIGHT, eye: true, tint: '#ffe9d6', sleepy: true })),
+  },
+  // ---------- folder, as an app icon ----------
+  {
+    name: 'Folder on paper', group: 5, note: 'The folder sitting on a white body, like a document on your desk.',
+    svg: () => icon(id => ({
+      defs: `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ebeae6"/></linearGradient>` + folderDefs(id),
+      body: `<path d="${BODY}" fill="url(#${id}g)" filter="url(#${id}sh)"/>
+             <path d="${BODY}" fill="none" stroke="#000" stroke-opacity=".08" stroke-width="2"/>` + folder(id, .9, 530),
+    })),
+  },
+  {
+    name: 'Folder on ink', group: 5, note: 'The pale folder glowing on black. Reads clearest in a busy Dock.',
+    svg: () => icon(id => ({
+      defs: `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34372f"/><stop offset=".5" stop-color="#181a16"/><stop offset="1" stop-color="#0b0c0a"/></linearGradient>
+             <linearGradient id="${id}e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".25" stop-color="#fff" stop-opacity="0"/></linearGradient>` + folderDefs(id),
+      body: `<path d="${BODY}" fill="url(#${id}g)" filter="url(#${id}sh)"/>
+             <path d="${squircle(409)}" fill="none" stroke="url(#${id}e)" stroke-width="5"/>` + folder(id, .9, 530),
+    })),
+  },
+  {
+    name: 'Folder on sunset', group: 5, note: 'The folder on the puffy sunset body, its mark tinted violet to match.',
+    svg: () => icon(id => ({
+      defs: bodyDefs(id, SUNSET) + folderDefs(id),
+      body: bodyLayers(id) + `<g filter="url(#${id}ds)">${folder(id, .9, 530, '#8f5bc4')}</g>`,
+    })),
+  },
+  {
+    name: 'Folder body', group: 5, note: 'The whole icon is the folder: the tab rises out of the top edge, the front fills the square.',
+    svg: () => icon(id => ({
+      defs: folderDefs(id) +
+        `<linearGradient id="${id}bk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b4b8ae"/><stop offset="1" stop-color="#8f948a"/></linearGradient>`,
+      body: `<path d="${BODY}" fill="url(#${id}bk)" filter="url(#${id}sh)"/>
+             <g clip-path="url(#${id}clip)">
+               <path d="M100 330V250Q100 196 154 196H372Q398 196 414 216L452 266H1024V330Z" fill="#c6c9c1"/>
+               <rect x="150" y="286" width="724" height="90" rx="20" fill="#fff" fill-opacity=".9"/>
+               <path d="M0 400Q0 360 40 360H984Q1024 360 1024 400V1024H0Z" fill="url(#${id}ff)"/>
+               <path d="M0 362H1024" stroke="#fff" stroke-width="5"/>
+             </g>
+             ${mark(470, 512, 634, 'fill="#fff"')}
+             ${mark(470, 512, 627, 'fill="#7c8077"')}`,
+    })),
+  },
+  // ---------- folder, black and white ----------
+  {
+    name: 'Paper, B&W', group: 6, note: 'White body, white folder, the mark in solid black. The calmest one.',
+    svg: () => icon(id => ({
+      defs: `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ececec"/></linearGradient>` + bwDefs(id, BW_WHITE),
+      body: `<path d="${BODY}" fill="url(#${id}g)" filter="url(#${id}sh)"/>
+             <path d="${BODY}" fill="none" stroke="#000" stroke-opacity=".08" stroke-width="2"/>` + folderBW(id, BW_WHITE, .9, 530),
+    })),
+  },
+  {
+    name: 'Ink, B&W', group: 6, note: 'Black body, white folder, black mark. The most contrast in the whole set.',
+    svg: () => icon(id => ({
+      defs: `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e2e2e"/><stop offset=".5" stop-color="#161616"/><stop offset="1" stop-color="#050505"/></linearGradient>
+             <linearGradient id="${id}e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".25" stop-color="#fff" stop-opacity="0"/></linearGradient>` + bwDefs(id, BW_WHITE),
+      body: `<path d="${BODY}" fill="url(#${id}g)" filter="url(#${id}sh)"/>
+             <path d="${squircle(409)}" fill="none" stroke="url(#${id}e)" stroke-width="5"/>` + folderBW(id, BW_WHITE, .9, 530),
+    })),
+  },
+  {
+    name: 'Inverse, B&W', group: 6, note: 'Flipped: a black folder on a white body, the mark pressed in white.',
+    svg: () => icon(id => ({
+      defs: `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ececec"/></linearGradient>` + bwDefs(id, BW_BLACK),
+      body: `<path d="${BODY}" fill="url(#${id}g)" filter="url(#${id}sh)"/>
+             <path d="${BODY}" fill="none" stroke="#000" stroke-opacity=".08" stroke-width="2"/>` + folderBW(id, BW_BLACK, .9, 530),
+    })),
+  },
+  {
+    name: 'Folder body, B&W', group: 6, note: 'The whole icon is the folder: black tab and back, a white front, a big black mark.',
+    svg: () => icon(id => ({
+      defs: bwDefs(id, BW_WHITE) +
+        `<linearGradient id="${id}bk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2a2a"/><stop offset="1" stop-color="#0d0d0d"/></linearGradient>`,
+      body: `<path d="${BODY}" fill="url(#${id}bk)" filter="url(#${id}sh)"/>
+             <g clip-path="url(#${id}clip)">
+               <path d="M100 330V250Q100 196 154 196H372Q398 196 414 216L452 266H1024V330Z" fill="#3a3a3a"/>
+               <rect x="150" y="286" width="724" height="90" rx="20" fill="#fff" fill-opacity=".85"/>
+               <path d="M0 400Q0 360 40 360H984Q1024 360 1024 400V1024H0Z" fill="url(#${id}ff)"/>
+               <path d="M0 362H1024" stroke="#fff" stroke-width="5"/>
+             </g>
+             ${mark(470, 512, 634, 'fill="#fff"')}
+             ${mark(470, 512, 627, 'fill="#111"')}`,
+    })),
+  },
+  // ---------- backlit ----------
+  {
+    name: 'Lid, black', group: 7, note: 'A matte black lid with the mark glowing white through it. Old-laptop polycarbonate.',
+    svg: () => icon(id => ({
+      defs: `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232323"/><stop offset="1" stop-color="#0a0a0a"/></linearGradient>` + glowDefs(id, '#ffffff', '#cfd8e4'),
+      body: `<path d="${BODY}" fill="url(#${id}g)" filter="url(#${id}sh)"/>
+             <path d="${squircle(409)}" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="4"/>` + glowMark(id, 520, 512, 512, '#ffffff', 1),
+    })),
+  },
+  {
+    name: 'Lid, aluminium', group: 7, note: 'Brushed silver with the mark lit through a frosted window, like the lid of a 2008 laptop.',
+    svg: () => icon(id => ({
+      defs: `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9dbdd"/><stop offset="1" stop-color="#a8abae"/></linearGradient>
+             <pattern id="${id}p" width="1024" height="4" patternUnits="userSpaceOnUse"><rect width="1024" height="1" fill="#fff" fill-opacity=".2"/><rect y="2" width="1024" height="1" fill="#000" fill-opacity=".03"/></pattern>` + glowDefs(id, '#ffffff', '#dfe8f2'),
+      body: `<path d="${BODY}" fill="url(#${id}g)" filter="url(#${id}sh)"/>
+             <path d="${BODY}" fill="url(#${id}p)"/>
+             <path d="${squircle(409)}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="4"/>` + glowMark(id, 520, 512, 512, '#ffffff', .75),
+    })),
+  },
+  {
+    name: 'Lid, graphite', group: 7, note: 'A dark graphite lid in a dim room: the glow spreads wide and warm.',
+    svg: () => icon(id => ({
+      defs: `<radialGradient id="${id}g" cx=".5" cy=".5" r=".75"><stop offset="0" stop-color="#3a3c3f"/><stop offset="1" stop-color="#151617"/></radialGradient>` + glowDefs(id, '#fffaf0', '#e8dccb'),
+      body: `<path d="${BODY}" fill="url(#${id}g)" filter="url(#${id}sh)"/>
+             <path d="${squircle(409)}" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="4"/>` + glowMark(id, 520, 512, 512, '#fff4e0', 1.35),
+    })),
+  },
+  {
+    name: 'Folder, lit', group: 7, note: 'The black-and-white folder body with its mark lit from inside, like a light left on.',
+    svg: () => icon(id => ({
+      defs: glowDefs(id, '#ffffff', '#d6dde6') +
+        `<linearGradient id="${id}bk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2a2a"/><stop offset="1" stop-color="#0d0d0d"/></linearGradient>
+         <linearGradient id="${id}ff" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#262626"/><stop offset="1" stop-color="#0a0a0a"/></linearGradient>`,
+      body: `<path d="${BODY}" fill="url(#${id}bk)" filter="url(#${id}sh)"/>
+             <g clip-path="url(#${id}clip)">
+               <path d="M100 330V250Q100 196 154 196H372Q398 196 414 216L452 266H1024V330Z" fill="#3a3a3a"/>
+               <rect x="150" y="286" width="724" height="90" rx="20" fill="#5a5a5a"/>
+               <path d="M0 400Q0 360 40 360H984Q1024 360 1024 400V1024H0Z" fill="url(#${id}ff)"/>
+               <path d="M0 362H1024" stroke="#fff" stroke-opacity=".25" stroke-width="4"/>
+             </g>` + glowMark(id, 470, 512, 634, '#ffffff', 1),
+    })),
+  },
+  {
+    name: 'Folder on paper, lit', group: 7, note: 'Direction 24 with the light on: the folder front dimmed a shade so the mark can glow through it.',
+    svg: () => icon(id => ({
+      defs: `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ebeae6"/></linearGradient>`
+            + folderDefs(id, ['#cfd0cb', '#adafa8']) + glowDefs(id, '#ffffff', '#eef3f8'),
+      body: `<path d="${BODY}" fill="url(#${id}g)" filter="url(#${id}sh)"/>
+             <path d="${BODY}" fill="none" stroke="#000" stroke-opacity=".08" stroke-width="2"/>`
+            + folder(id, .9, 530, '#ffffff') + glowMark(id, 342, 512, 603, '#ffffff', 1.4),
+    })),
+  },
+  {
+    name: 'Folder on paper, dusk', group: 7, note: 'The same folder in a darker room: a graphite front, so the glow carries further.',
+    svg: () => icon(id => ({
+      defs: `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ebeae6"/></linearGradient>`
+            + folderDefs(id, ['#8d8f8a', '#5f615c']) + glowDefs(id, '#ffffff', '#e6edf5'),
+      body: `<path d="${BODY}" fill="url(#${id}g)" filter="url(#${id}sh)"/>
+             <path d="${BODY}" fill="none" stroke="#000" stroke-opacity=".08" stroke-width="2"/>`
+            + folder(id, .9, 530, '#ffffff') + glowMark(id, 342, 512, 603, '#ffffff', 1.2),
+    })),
+  },
+  // ---------- mac colours ----------
+  {
+    name: 'Folder, sky', group: 8, note: 'A sky-blue folder on a white body, the mark pressed in a deeper blue. The Mac desktop folder, ours.',
+    svg: () => icon(id => ({
+      defs: `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ebeef2"/></linearGradient>` + bwDefs(id, SKY),
+      body: `<path d="${BODY}" fill="url(#${id}g)" filter="url(#${id}sh)"/>
+             <path d="${BODY}" fill="none" stroke="#000" stroke-opacity=".08" stroke-width="2"/>` + folderBW(id, SKY, .9, 530),
+    })),
+  },
+  {
+    name: 'Folder body, sky', group: 8, note: 'The app icon. The Folder, sky folder grown to fill the whole square, white above the tab.',
+    svg: () => icon(id => ({
+      // the "Folder, sky" folder itself, grown until it fills the square, on white
+      defs: `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ebeef2"/></linearGradient>` + bwDefs(id, SKY),
+      body: `<path d="${BODY}" fill="url(#${id}g)" filter="url(#${id}sh)"/>
+             <g clip-path="url(#${id}clip)">${folderBW(id, SKY, 1.14, 570)}</g>
+             <path d="${BODY}" fill="none" stroke="#000" stroke-opacity=".08" stroke-width="2"/>`,
+    })),
+  },
+  {
+    name: 'Lid, blue', group: 8, note: 'A system-blue body with the mark backlit in white.',
+    svg: () => icon(id => ({
+      defs: `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5cc0fa"/><stop offset="1" stop-color="#1a6ef0"/></linearGradient>
+             <radialGradient id="${id}sn" cx=".25" cy="0" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient>` + glowDefs(id, '#ffffff', '#dff0ff'),
+      body: `<path d="${BODY}" fill="url(#${id}g)" filter="url(#${id}sh)"/>
+             <path d="${BODY}" fill="url(#${id}sn)"/>
+             <path d="${squircle(408)}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="5"/>` + glowMark(id, 540, 512, 516, '#ffffff', .9),
+    })),
+  },
+  {
+    name: 'Puffy, blue', group: 8, note: 'The puffy mark on a cyan-to-blue body. Bright, soft and very Mac.',
+    svg: () => icon(id => puffy(id, { stops: ['#7fe0ff', '#38a6ff', '#2a6bf2', '#2448d8'], tint: '#e6f2ff' })),
+  },
+  { name: 'Folder body, purple', group: 8, note: 'The folder body in the purple accent.', svg: () => icon(id => folderBody(id, FB.purple)) },
+  { name: 'Folder body, pink', group: 8, note: 'The folder body in the pink accent.', svg: () => icon(id => folderBody(id, FB.pink)) },
+  { name: 'Folder body, orange', group: 8, note: 'The folder body in the orange accent.', svg: () => icon(id => folderBody(id, FB.orange)) },
+  { name: 'Folder body, green', group: 8, note: 'The folder body in the green accent.', svg: () => icon(id => folderBody(id, FB.green)) },
+];
+
+const SKY = { back: '#4ea8e6', sheet: '#fff', front: ['#a8dcfb', '#6bbef2'], edge: '#d4efff', mark: '#2b78bd', emboss: '#e6f6ff' };
+// the folder-body icon in a colour: back, tab, front, and the pressed-in mark
+const FB = {
+  blue:   { back: ['#ffffff', '#f1f4f8'], tab: '#5db3f2', sheet: '#e3f1fc', front: ['#a3dcfc', '#5bb6f1'], mark: '#1f6db5', hi: '#e6f6ff' },
+  purple: { back: ['#a66ae6', '#7537c4'], tab: '#b98af0', front: ['#dcc2fb', '#b48bf0'], mark: '#6a35ad', hi: '#f6efff' },
+  pink:   { back: ['#f06fa5', '#cf3a77'], tab: '#f58fb9', front: ['#ffc6dc', '#f799bf'], mark: '#b8346b', hi: '#fff0f6' },
+  orange: { back: ['#f99a3d', '#e06a14'], tab: '#fbb063', front: ['#ffd9ad', '#fdb36b'], mark: '#c35d12', hi: '#fff6ea' },
+  green:  { back: ['#4fc767', '#26a043'], tab: '#72d686', front: ['#c3f0c9', '#86dc95'], mark: '#228a3b', hi: '#f0fff2' },
+};
+function folderBody(id, c) {
+  return {
+    defs: `<linearGradient id="${id}bk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.back[0]}"/><stop offset="1" stop-color="${c.back[1]}"/></linearGradient>
+           <linearGradient id="${id}ff" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.front[0]}"/><stop offset="1" stop-color="${c.front[1]}"/></linearGradient>`,
+    body: `<path d="${BODY}" fill="url(#${id}bk)" filter="url(#${id}sh)"/>
+           <g clip-path="url(#${id}clip)">
+             <path d="M100 330V250Q100 196 154 196H372Q398 196 414 216L452 266H1024V330Z" fill="${c.tab}"/>
+             <rect x="150" y="286" width="724" height="90" rx="20" fill="${c.sheet || '#fff'}" fill-opacity=".9"/>
+             <path d="M0 400Q0 360 40 360H984Q1024 360 1024 400V1024H0Z" fill="url(#${id}ff)"/>
+             <path d="M0 362H1024" stroke="#fff" stroke-opacity=".8" stroke-width="5"/>
+           </g>
+           ${mark(470, 512, 634, `fill="${c.hi}"`)}
+           ${mark(470, 512, 627, `fill="${c.mark}"`)}`,
+  };
+}
+
+// backlit mark: brightest at the centre, cooler toward the points, a rim where the cut-out meets the lid, and a bloom
+function glowDefs(id, core, edge) {
+  return `<radialGradient id="${id}lt" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="${core}"/><stop offset=".55" stop-color="${core}"/><stop offset="1" stop-color="${edge}"/></radialGradient>
+    <filter id="${id}b1" x="-40%" y="-80%" width="180%" height="260%"><feGaussianBlur stdDeviation="14"/></filter>
+    <filter id="${id}b2" x="-60%" y="-120%" width="220%" height="340%"><feGaussianBlur stdDeviation="46"/></filter>
+    <filter id="${id}b3" x="-90%" y="-180%" width="280%" height="460%"><feGaussianBlur stdDeviation="110"/></filter>`;
+}
+function glowMark(id, w, cx, cy, color, power = 1) {
+  return `<g style="mix-blend-mode:screen">
+      <g filter="url(#${id}b3)" opacity="${(.35 * power).toFixed(2)}">${mark(w, cx, cy, `fill="${color}"`)}</g>
+      <g filter="url(#${id}b2)" opacity="${(.5 * power).toFixed(2)}">${mark(w, cx, cy, `fill="${color}"`)}</g>
+      <g filter="url(#${id}b1)" opacity="${Math.min(1, .7 * power).toFixed(2)}">${mark(w, cx, cy, `fill="${color}"`)}</g>
+    </g>
+    ${mark(w, cx, cy, `fill="url(#${id}lt)" stroke="#000" stroke-opacity=".18" stroke-width="1"`)}`;
+}
+
+// black-and-white folder themes
+const BW_WHITE = { back: '#9a9a9a', sheet: '#fff', front: ['#fafafa', '#dedede'], edge: '#fff', mark: '#111', emboss: '#fff' };
+const BW_BLACK = { back: '#4a4a4a', sheet: '#d8d8d8', front: ['#2c2c2c', '#0b0b0b'], edge: '#555', mark: '#fff', emboss: '#000' };
+function bwDefs(id, t) {
+  return `<linearGradient id="${id}ff" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.front[0]}"/><stop offset="1" stop-color="${t.front[1]}"/></linearGradient>
+    <filter id="${id}fs" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000" flood-opacity=".3"/></filter>`;
+}
+function folderBW(id, t, k = 1, cy = 515) {
+  return `<g transform="translate(512 ${cy}) scale(${k}) translate(-512 -515)">
+    <path d="M150 250Q150 206 194 206H396Q420 206 434 224L466 266H830Q874 266 874 310V780Q874 824 830 824H194Q150 824 150 780Z" fill="${t.back}" filter="url(#${id}fs)"/>
+    <rect x="190" y="300" width="644" height="80" rx="18" fill="${t.sheet}" fill-opacity=".92"/>
+    <path d="M150 372Q150 332 190 332H834Q874 332 874 372V780Q874 824 830 824H194Q150 824 150 780Z" fill="url(#${id}ff)"/>
+    <path d="M190 334H834" stroke="${t.edge}" stroke-width="4"/>
+    ${mark(380, 512, 602, `fill="${t.emboss}" fill-opacity=".6"`)}
+    ${mark(380, 512, 596, `fill="${t.mark}"`)}
+  </g>`;
+}
+
+// direction 12's folder, scaled about the icon's centre
+function folderDefs(id, front = ['#f1f2ee', '#d2d4ce']) {
+  return `<linearGradient id="${id}ff" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${front[0]}"/><stop offset="1" stop-color="${front[1]}"/></linearGradient>
+    <filter id="${id}fs" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000" flood-opacity=".3"/></filter>`;
+}
+function folder(id, k = 1, cy = 515, markFill = '#7c8077') {
+  return `<g transform="translate(512 ${cy}) scale(${k}) translate(-512 -515)">
+    <path d="M150 250Q150 206 194 206H396Q420 206 434 224L466 266H830Q874 266 874 310V780Q874 824 830 824H194Q150 824 150 780Z" fill="#a8aca3" filter="url(#${id}fs)"/>
+    <rect x="190" y="300" width="644" height="80" rx="18" fill="#fff" fill-opacity=".9"/>
+    <path d="M150 372Q150 332 190 332H834Q874 332 874 372V780Q874 824 830 824H194Q150 824 150 780Z" fill="url(#${id}ff)"/>
+    <path d="M190 334H834" stroke="#fff" stroke-width="4"/>
+    ${mark(380, 512, 602, 'fill="#fff"')}
+    ${mark(380, 512, 596, `fill="${markFill}"`)}
+  </g>`;
+}
+
+const SUNSET = ['#ffb03a', '#ff5f8a', '#a85cf0', '#4f7dff'];
+const NIGHT = ['#ff5fa8', '#9b3df0', '#3b2fb8', '#101447'];
+
+// a vivid diagonal body with a soft sheen across the top and a lit rim, as on the Rex icon
+function bodyDefs(id, stops) {
+  return `<linearGradient id="${id}bg" x1=".1" y1="0" x2=".9" y2="1">${stops.map((c, i) => `<stop offset="${i / (stops.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>
+    <radialGradient id="${id}sn" cx=".25" cy="0" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="${id}rm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".35" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity=".25"/></linearGradient>
+    <filter id="${id}ds" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="26" stdDeviation="26" flood-color="#3a0a5a" flood-opacity=".45"/></filter>`;
+}
+function bodyLayers(id) {
+  return `<path d="${BODY}" fill="url(#${id}bg)" filter="url(#${id}sh)"/>
+    <path d="${BODY}" fill="url(#${id}sn)"/>
+    <path d="${squircle(408)}" fill="none" stroke="url(#${id}rm)" stroke-width="7"/>`;
+}
+// inflate whatever it's applied to: blur its alpha into a height map, light it from top left, keep it inside the shape
+function puffFilter(id, depth = 9) {
+  return `<filter id="${id}pf" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="${depth * 2.2}" result="h"/>
+    <feSpecularLighting in="h" surfaceScale="${depth}" specularConstant="1.1" specularExponent="22" lighting-color="#fff" result="sp"><fePointLight x="250" y="60" z="520"/></feSpecularLighting>
+    <feComposite in="sp" in2="SourceAlpha" operator="in" result="spi"/>
+    <feDiffuseLighting in="h" surfaceScale="${depth}" diffuseConstant="1" lighting-color="#fff" result="df"><feDistantLight azimuth="235" elevation="55"/></feDiffuseLighting>
+    <feComposite in="SourceGraphic" in2="df" operator="arithmetic" k1=".85" k2=".15" result="lit"/>
+    <feComposite in="lit" in2="spi" operator="arithmetic" k2="1" k3=".55" result="out"/>
+    <feComposite in="out" in2="SourceAlpha" operator="in"/>
+  </filter>`;
+}
+function puffy(id, { stops, eye = false, tint = '#f6e8f7', sleepy = false }) {
+  const W = 600, cx = 512, cy = 520, k = W / MW;
+  const ex = cx, ey = cy - MH * k / 2 + 44.3 * k;   // the centre of the mark's diamond
+  const eyeShape = sleepy
+    ? `<path d="M${ex - 30} ${ey + 2}Q${ex} ${ey + 30} ${ex + 30} ${ey + 2}" fill="none" stroke="#1d1030" stroke-width="18" stroke-linecap="round"/>`
+    : `<ellipse cx="${ex}" cy="${ey + 4}" rx="22" ry="38" fill="#1d1030"/><circle cx="${ex + 7}" cy="${ey - 10}" r="8" fill="#fff"/>`;
+  return {
+    defs: bodyDefs(id, stops) + puffFilter(id) +
+      `<linearGradient id="${id}mf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="${tint}"/></linearGradient>`,
+    body: bodyLayers(id) +
+      `<g filter="url(#${id}ds)"><g filter="url(#${id}pf)">${mark(W, cx, cy, `fill="url(#${id}mf)"`)}</g></g>` +
+      (eye ? eyeShape : ''),
+  };
+}
+
+// ---------- page ----------
+const $ = (s) => document.querySelector(s);
+const slug = (t) => t.toLowerCase().replace(/\s+/g, '-');
+const sized = (svg, px) => svg.replace('width="1024" height="1024"', `width="${px}" height="${px}"`);
+const rendered = ICONS.map(i => i.svg());
+let pick = Math.max(0, ICONS.findIndex(i => '#' + slug(i.name) === location.hash));
+
+const tile = (ic, n) => `
+  <button class="pane tile" data-n="${n}">
+    <div class="stage dots">${rendered[n]}</div>
+    <div class="text"><span class="no">${String(n + 1).padStart(2, '0')}</span><h3>${ic.name}</h3><p>${ic.note}</p></div>
+  </button>`;
+const grp = (ic) => ic.group || (ic.mac ? 2 : 1);
+['#set', '#set2', '#set3', '#set4', '#set5', '#set6', '#set7', '#set8'].forEach((sel, g) => { $(sel).innerHTML = ICONS.map((ic, n) => grp(ic) === g + 1 ? tile(ic, n) : '').join(''); });
+
+function show(n) {
+  pick = n;
+  document.querySelectorAll('.tile').forEach(t => t.classList.toggle('sel', +t.dataset.n === n));
+  const ghosts = (k) => Array.from({ length: k }, () => '<div><div class="ghost"></div></div>').join('');
+  $('#dock').innerHTML = ghosts(3) + `<div class="me">${rendered[n]}</div>` + ghosts(3);
+  $('#sizes').innerHTML = [128, 64, 32, 16].map(px => `<figure>${sized(rendered[n], px)}<figcaption>${px}</figcaption></figure>`).join('');
+  $('#pickName').innerHTML = `${ICONS[n].name}. <span>In the Dock and at 128, 64, 32 and 16 points.</span>`;
+  history.replaceState(null, '', '#' + slug(ICONS[n].name));
+}
+document.querySelector('main').addEventListener('click', e => { const t = e.target.closest('.tile'); if (t) show(+t.dataset.n); });
+show(pick);
+
+// downloads
+function save(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+const file = () => `mac.are.na-icon-${slug(ICONS[pick].name)}`;
+$('#svg').onclick = () => save(new Blob([rendered[pick]], { type: 'image/svg+xml' }), file() + '.svg');
+$('#png').onclick = () => {
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas'); c.width = c.height = 1024;
+    c.getContext('2d').drawImage(img, 0, 0, 1024, 1024);
+    c.toBlob(b => save(b, file() + '.png'), 'image/png');
+  };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(rendered[pick]);
+};
+</script>
+</body>
+</html>

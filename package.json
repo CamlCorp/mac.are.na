@@ -1,0 +1,26 @@
+{
+  "name": "arena-desktop",
+  "version": "1.0.0",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "finder": "sh finder/build.sh",
+    "icon": "electron icon.js",
+    "brand": "node brand.js",
+    "postinstall": "node brand.js",
+    "agentation": "esbuild agentation/mount.jsx --bundle --minify --format=iife --jsx=automatic --define:process.env.NODE_ENV=\\\"production\\\" --outfile=vendor/agentation.js",
+    "site": "node site/make-panel.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "Are.na Desktop quick-capture prototype",
+  "devDependencies": {
+    "agentation": "^3.1.2",
+    "electron": "^45.6.1",
+    "esbuild": "^0.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "productName": "mac.are.na"
+}

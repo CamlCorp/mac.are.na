@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<title>Recording</title>
+<!--
+  Record Screen, step 2: while recording, a small bar just outside the recorded area, styled like
+  the panel: black, Arial, the ✱✱ mark, 4px corners (like the panel's drop box). The mark is filled in by main.js.
+-->
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  html, body { background: transparent; overflow: hidden; user-select: none; cursor: default; }
+  .wrap { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .bar { flex: none; height: 30px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 10px;
+         background: #000; color: #e6e6e6; font: 14px/1 Arial, sans-serif; border-radius: 4px; }
+  #mark { display: flex; color: #fff; }
+  #mark svg { display: block; }
+  .rec { width: 7px; height: 7px; background: #e0645d; flex: none; animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  #t { color: #a6a6a6; font-variant-numeric: tabular-nums; }
+  button { all: unset; box-sizing: border-box; height: 30px; padding: 0 14px; border-radius: 4px; background: #e6e6e6; color: #000; border: 0;
+           font: bold 13px Arial, sans-serif; display: flex; align-items: center; }
+  button:hover { background: #fff; }
+  button:active { filter: brightness(.92); }
+</style>
+<div class="wrap">
+  <div class="bar">
+    <span id="mark"></span>
+    <span class="rec"></span>
+    <span id="t">0:00</span>
+  </div>
+  <button id="stop" title="Stop recording">Stop</button>
+</div>
+<script>
+  const t0 = Date.now(), el = document.getElementById('t');
+  setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, 250);
+  document.getElementById('stop').onclick = () => region.stop();
+</script>
+</html>
