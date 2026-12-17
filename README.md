@@ -2,7 +2,7 @@
 
 A menu bar app for Mac that captures anything on screen straight into your Are.na channels, plus its marketing site.
 
-**Site preview:** https://camlcorp.github.io/mac.are.na/site/
+**Site preview:** https://claude.ai/artifact/CaeCBQQR3U4dBR1kCviy4w (a claude.ai page, private to its owner until shared; GitHub Pages is not available for private repos on the free plan)
 
 ## Shortcuts
 
