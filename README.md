@@ -2,7 +2,7 @@
 
 A menu bar app for Mac that captures anything on screen straight into your Are.na channels, plus its marketing site.
 
-**Site preview:** open `site/index.html` locally (GitHub Pages needs a paid plan for private repos)
+**Site preview:** https://camlcorp.github.io/mac.are.na/site/
 
 ## Shortcuts
 
